@@ -113,6 +113,7 @@ figures:
 sequence:
   window_legal_balls: 6              # sliding window = last over (legal balls only)
   prev_over_aggregates: true         # also use previous-completed-over runs/wickets/balls
+  recency_term: linear               # GAM term for recency continuous feats: linear (fast) | spline
   families:
     outcomes:  true                  # rolling runs/dots/boundaries/wickets in the window
     locations: true                  # mean/spread of recent pitch_y & line_off (mirrored) + zone repeat
