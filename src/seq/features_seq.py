@@ -44,6 +44,11 @@ IDX_CTX_CONT = list(range(2, _N_BASE_CONT))                       # ball_speed..
 IDX_REC_CONT = list(range(_N_BASE_CONT, len(SEQ_CONT)))           # recency continuous
 IDX_BASE_CAT = list(range(len(SEQ_CONT), len(SEQ_CONT) + len(CAT_FEATURES)))
 IDX_REC_CAT = list(range(len(SEQ_CONT) + len(CAT_FEATURES), len(SEQ_CONT) + len(SEQ_CAT)))
+PHASE_IDX = IDX_BASE_CAT[CAT_FEATURES.index("phase_code")]   # for the location x phase tensor
+
+# The wicket model the prescriptive tool uses (location x phase interaction so the
+# recommended zone can vary by phase). M3/M4 remain for the recency comparison.
+PRESCRIBE_MODEL = "M5_phaseloc"
 
 
 def _impute_recency(df: pd.DataFrame) -> pd.DataFrame:

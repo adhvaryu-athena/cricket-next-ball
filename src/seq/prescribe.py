@@ -26,7 +26,7 @@ from scipy.ndimage import gaussian_filter
 from ..config import CONFIG, get_path, set_global_seed
 from ..evaluation import wilson
 from .evaluate_seq import LENGTH_LABELS, LINE_LABELS, STRATA, assign_zones
-from .features_seq import SEQ_CAT, SEQ_CONT, IDX_LOC
+from .features_seq import PRESCRIBE_MODEL, SEQ_CAT, SEQ_CONT, IDX_LOC
 
 MODELED = [k for k, v in CONFIG["datasets"].items()
            if v["role"] in ("primary", "robustness_format")]
@@ -176,7 +176,7 @@ def main() -> None:
     ad, td = get_path("artifacts_dir"), get_path("tables_dir")
     grid = make_grid()
     for key in MODELED:
-        wpath = ad / f"final_M4_full_seq_{key}.pkl"
+        wpath = ad / f"final_{PRESCRIBE_MODEL}_seq_{key}.pkl"
         if not wpath.exists():
             print(f"[skip] {key}: model artifacts missing (run `make model-seq`)")
             continue

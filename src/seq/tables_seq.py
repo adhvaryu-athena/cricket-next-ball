@@ -20,7 +20,7 @@ MODELED = [k for k, v in CONFIG["datasets"].items()
            if v["role"] in ("primary", "robustness_format")]
 PRIMARY = "mens_ipl"
 PRETTY = {"B0_constant": "Constant", "B2_gbt": "GBT", "M3_full": "M3 loc+ctx",
-          "M4_full": "M4 +recency"}
+          "M4_full": "M4 +recency", "M5_phaseloc": "M5 loc×phase"}
 ORDER = list(PRETTY)
 
 

@@ -31,6 +31,7 @@ import pandas as pd
 
 from ..config import CONFIG, get_path
 from ..evaluation import wilson
+from .features_seq import PRESCRIBE_MODEL
 
 LENGTH_LABELS = ["yorker_full", "full", "good", "back_of_length", "short"]
 LINE_LABELS = ["leg", "stumps", "outside_off", "wide_off"]
@@ -50,7 +51,7 @@ def assign_zones(df: pd.DataFrame, cfg: dict = CONFIG) -> pd.DataFrame:
     return out
 
 
-def zone_calibration(oof: pd.DataFrame, model: str = "M4_full",
+def zone_calibration(oof: pd.DataFrame, model: str = PRESCRIBE_MODEL,
                      thin_threshold: int = 10, cfg: dict = CONFIG) -> pd.DataFrame:
     """Per length x line zone: OOF observed wicket rate (Wilson) vs predicted."""
     d = assign_zones(oof, cfg)
@@ -70,7 +71,7 @@ def zone_calibration(oof: pd.DataFrame, model: str = "M4_full",
     return pd.DataFrame(rows).sort_values(["length_zone", "line_zone"]).reset_index(drop=True)
 
 
-def policy_backtest(oof: pd.DataFrame, model: str = "M4_full",
+def policy_backtest(oof: pd.DataFrame, model: str = PRESCRIBE_MODEL,
                     cfg: dict = CONFIG) -> pd.DataFrame:
     """Associational backtest of the WICKET surface: per context stratum, the model
     recommends the supported zone with the highest predicted P(wicket); we then

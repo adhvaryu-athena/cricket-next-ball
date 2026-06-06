@@ -45,14 +45,19 @@ recommendation is doubly support-gated---a kernel-density mask over real
 deliveries and a coarse-zone count floor---so the tool refuses thin regions
 (unit-tested against the known $16$-ball / $0$-wicket phantom hotspot), and each
 zone reports its observed wicket rate with a Wilson interval
-(Table~\ref{tab:zone_calibration}).
+(Table~\ref{tab:zone_calibration}). A location$\times$phase interaction lets the
+recommended zone vary by phase as cricket sense demands---for pace to a
+right-hander, short/leg (the bouncer trap) in the powerplay shifting to good
+length, outside off through the middle and death---while cross-validated AP is
+unchanged ($\text{M5}-\text{M3}=+0.0001$): interactions matter for \emph{where to
+bowl}, not for \emph{predicting} the next wicket.
 
 \paragraph{Honest validation.}
 Out-of-fold, per-zone observed and predicted wicket rates agree
 (Table~\ref{tab:zone_calibration}). A support-constrained policy backtest
 (Table~\ref{tab:policy_backtest}) finds that deliveries bowlers actually sent to
 the model's highest-predicted-wicket zone have an observed wicket rate of
-$6.8\%$ vs.\ $4.9\%$ elsewhere---a genuine but \emph{associational} lift (bowlers
+$7.0\%$ vs.\ $4.9\%$ elsewhere---a genuine but \emph{associational} lift (bowlers
 choose where to bowl; we make a decision-support, not a causal, claim).
 
 \safefig{figures/fig_tradeoff_frontier_mens_ipl.png}{0.98}{The where-to-bowl
@@ -61,8 +66,8 @@ runs per supported zone, with the Pareto frontier highlighted, by phase. The coa
 picks aggression along the frontier.\label{fig:frontier}}
 
 \paragraph{Limitations.}
-The additive $\mathrm{te}(\text{location})+\text{phase}$ structure means the
-frontier zone \emph{ranking} is phase-invariant (it rescales but does not
-re-order); the empirical backtest surfaces phase-specific zones, indicating
-location$\times$context interactions matter for prescription and are the natural
-next step. Results are conditional on tracking and shown for men's IPL.
+The prescriptive model interacts location with \emph{phase} only; finer
+interactions (location$\times$match-state, per-bowler effects) are left to future
+work, as is the men's ODI replication. The prescriptive lift is associational, not
+causal, and all results are conditional on successful Hawk-Eye tracking and shown
+for men's IPL.

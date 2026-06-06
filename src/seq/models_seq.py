@@ -43,10 +43,11 @@ from ..config import CONFIG, SEED, get_path, set_global_seed
 from ..evaluation import ap_brier, hotspot_holdout, reliability, summarize_folds
 from ..models import _finite
 from .features_seq import (IDX_BASE_CAT, IDX_CTX_CONT, IDX_LOC, IDX_REC_CAT,
-                           IDX_REC_CONT, build_features_seq, feature_matrix_seq)
+                           IDX_REC_CONT, PHASE_IDX, build_features_seq,
+                           feature_matrix_seq)
 
-GAM_NAMES_SEQ = ["M3_full", "M4_full"]
-WICKET_MODELS = ["B0_constant", "B2_gbt", "M3_full", "M4_full"]
+GAM_NAMES_SEQ = ["M3_full", "M4_full", "M5_phaseloc"]
+WICKET_MODELS = ["B0_constant", "B2_gbt", "M3_full", "M4_full", "M5_phaseloc"]
 LAM_GRID = (0.1, 0.6, 1.0)
 RECENCY_TERM = CONFIG["sequence"].get("recency_term", "linear")
 
@@ -70,6 +71,15 @@ def make_terms_seq(name: str, recency_term: str = RECENCY_TERM):
     if name == "M4_full":
         rec_cont = [(s(i) if recency_term == "spline" else l(i)) for i in IDX_REC_CONT]
         return _sum_terms([base] + rec_cont + [f(i) for i in IDX_REC_CAT])
+    if name == "M5_phaseloc":
+        # location x phase interaction: a separate location surface per phase
+        # (phase as an unordered categorical tensor dimension, so no smooth/monotone
+        # assumption across powerplay/middle/death). phase enters the tensor, so it
+        # is dropped as a standalone factor to avoid double-counting.
+        loc_phase = te(IDX_LOC[0], IDX_LOC[1], PHASE_IDX,
+                       dtype=["numerical", "numerical", "categorical"])
+        ctx = [s(i) for i in IDX_CTX_CONT] + [f(i) for i in IDX_BASE_CAT if i != PHASE_IDX]
+        return _sum_terms([loc_phase] + ctx)
     raise ValueError(name)
 
 
@@ -174,7 +184,9 @@ def run_dataset_seq(key: str, n_repeats: int, n_splits: int, seed: int,
           .round(4).to_string(index=False))
     m3 = summary.loc[summary.model == "M3_full", "AP_mean"].iloc[0]
     m4 = summary.loc[summary.model == "M4_full", "AP_mean"].iloc[0]
-    print(f"   >>> M4 - M3 AP gain (recency value): {m4 - m3:+.4f}   runs MAE={runs_mae:.3f}")
+    m5 = summary.loc[summary.model == "M5_phaseloc", "AP_mean"].iloc[0]
+    print(f"   >>> M4-M3 (recency): {m4-m3:+.4f}   M5-M3 (loc x phase): {m5-m3:+.4f}   "
+          f"runs MAE={runs_mae:.3f}")
 
     if smoke_matches:
         return {"summary": summary}
@@ -195,7 +207,7 @@ def run_dataset_seq(key: str, n_repeats: int, n_splits: int, seed: int,
     for name in GAM_NAMES_SEQ:
         joblib.dump(LogisticGAM(make_terms_seq(name), lam=lams[name]).fit(X, y),
                     ad / f"final_{name}_seq_{key}.pkl")
-    runs_gam = LinearGAM(make_terms_seq("M4_full")).fit(X, runs)   # E[runs] surface
+    runs_gam = LinearGAM(make_terms_seq("M5_phaseloc")).fit(X, runs)   # phase-specific E[runs] surface
     joblib.dump(runs_gam, ad / f"final_runs_seq_{key}.pkl")
     (ad / f"lambdas_seq_{key}.json").write_text(json.dumps(lams, indent=2))
     print(f"   [saved] artifacts + tables for {key}")

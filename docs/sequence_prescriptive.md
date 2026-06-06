@@ -39,13 +39,16 @@ Match-grouped 5×5 cross-validated Average Precision (base rate AP = 0.0469):
 |---|---|---|
 | M3 — location + match-state (paper) | 0.0807 ±0.0031 | 1.72 |
 | **M4 — + recency** | **0.0808 ±0.0032** | 1.72 |
+| **M5 — + location×phase interaction** | **0.0808 ±0.0030** | 1.72 |
 | GBT — all features + recency (nonlinear) | 0.0791 | 1.69 |
 
 **M4 − M3 = +0.0001 AP.** The recent ball-by-ball sequence adds essentially
 nothing over location + match-state. The clincher: a gradient-boosted tree with
 *every* recency feature *and* full nonlinearity/interactions still scores **below**
 M3, which has no recency at all — so this is not a linear-terms artifact, and the
-no-leakage tests rule out a leak masking signal.
+no-leakage tests rule out a leak masking signal. The same holds for the
+location×phase interaction (**M5 − M3 = +0.0001**): it does not improve
+*prediction* either — its value is *prescription* (Result 2).
 
 ### Why such a large null? (`src/seq/diagnose_recency.py`)
 The intuition that "recent wickets / recent boundaries / a fresh batter" raise
@@ -77,17 +80,23 @@ The wicket surface, in contrast, carries a real and actionable signal.
   (e.g. good/stumps obs 4.89% vs pred 5.02%). See `fig_zone_calibration`.
 * **Policy backtest** (associational, support-constrained, λ-free — ranks zones by
   predicted P(wkt)): deliveries bowlers actually sent to the model's top-wicket
-  zone show an observed **6.8%** wicket rate vs **4.9%** elsewhere — a ~1.4× lift.
+  zone show an observed **7.0%** wicket rate vs **4.9%** elsewhere — a ~1.4× lift.
   This is *not* causal (skilled bowlers aim well; "balls that landed there" differ
   from a random ball), which is why we report it stratified with intervals.
 
 ### The tool: a wicket-vs-runs frontier, not a single answer
 Rather than impose "a wicket = N runs," `prescribe.py` returns the **Pareto
 frontier** of supported zones (P(wkt) vs E[runs]) so a coach picks aggression
-(`fig_tradeoff_frontier`, `fig_wicket_map`, `tab_frontier`). For pace to a RH
-batter the frontier runs from the **attacking** end *good-length / outside-off*
-(highest wicket prob, more runs) to the **economical** end *yorker / wide*
-(cheap, few wickets).
+(`fig_tradeoff_frontier`, `fig_wicket_map`, `tab_frontier`).
+
+**Phase-specific (M5).** Because the prescriptive model carries a location×phase
+interaction, the recommended zone varies by phase, as cricket sense demands — for
+pace to a RH batter the attacking end is **short / leg** in the powerplay (the
+bouncer trap), shifting to **good-length / outside-off** through the middle and
+death (where the frontier also offers the **yorker / stumps**). The additive
+M3/M4 could not express this: their zone *ranking* was phase-invariant
+(good/outside-off in every phase, only rescaled up or down). M5 fixes it — and,
+notably, without changing predictive AP.
 
 **Refuse-when-thin.** Recommendations are doubly gated — a kernel-density mask over
 real deliveries *and* a coarse-zone support floor (≥50 balls, ≥5 wickets) — so the
@@ -97,13 +106,13 @@ off): `tests/test_prescribe_support.py` confirms it is refused.
 
 ## Honest limitations specific to the extension
 
-* **Additive model limits tailoring.** M3/M4 use `te(location) + phase` with no
-  location×phase interaction, so the *frontier zone ranking is phase-invariant*
-  (it rescales but does not re-order across powerplay/middle/death). The empirical
-  backtest, by contrast, surfaces phase-specific zones (e.g. short/leg in the
-  powerplay) — evidence that location×context interactions matter for
-  *prescription* even though they did not move overall AP. Adding interaction
-  terms is the clear next step.
+* **Interactions help prescription, not skill.** The prescriptive model (M5) adds
+  a location×phase tensor so the recommended zone varies by phase (short/leg in
+  the powerplay → good-length/outside-off later), matching the empirical backtest
+  and cricket sense. It does **not** move cross-validated AP (M5−M3 = +0.0001):
+  interactions matter for *where to bowl*, not for *predicting* the next wicket.
+  Remaining: only phase interacts with location; finer interactions
+  (location×match-state, per-bowler effects) are future work.
 * **Observational, not causal.** The prescriptive lift is an association under the
   deliveries bowlers chose to bowl; we make a decision-support claim, not a causal
   one.

@@ -26,7 +26,7 @@ import pandas as pd
 from ..config import CONFIG, get_path, set_global_seed
 from ..figures import _draw_pitch                      # reuse the paper's pitch furniture
 from .evaluate_seq import LENGTH_LABELS, LINE_LABELS, zone_calibration
-from .features_seq import build_features_seq
+from .features_seq import PRESCRIBE_MODEL, build_features_seq
 from .prescribe import make_grid, recommend, reference_context
 
 DPI = CONFIG["figures"]["dpi"]
@@ -34,8 +34,8 @@ PROB = CONFIG["figures"]["prob_label"]
 MODELED = [k for k, v in CONFIG["datasets"].items()
            if v["role"] in ("primary", "robustness_format")]
 NICE = {"mens_ipl": "Men's IPL (T20)", "mens_odi": "Men's ODI"}
-PRETTY = {"B0_constant": "constant", "B2_gbt": "GBT",
-          "M3_full": "M3\nloc+ctx", "M4_full": "M4\n+recency"}
+PRETTY = {"B0_constant": "constant", "B2_gbt": "GBT", "M3_full": "M3\nloc+ctx",
+          "M4_full": "M4\n+recency", "M5_phaseloc": "M5\nloc×phase"}
 PHASES = ["powerplay", "middle", "death"]
 LEN_BOUNDS = [0.0, *CONFIG["zones"]["length_edges_m"], 13.0]
 LINE_BOUNDS = [-1.0, *CONFIG["zones"]["line_off_edges_m"], 1.5]
@@ -64,16 +64,19 @@ def _stratum_recs(df, wgam, rgam, grid, pace_spin, hand):
 
 def fig_recency_value(key: str, td, fd) -> None:
     s = pd.read_csv(td / f"cv_summary_seq_{key}.csv").set_index("model")
-    order = [m for m in ["B0_constant", "B2_gbt", "M3_full", "M4_full"] if m in s.index]
+    order = [m for m in ["B0_constant", "B2_gbt", "M3_full", "M4_full", "M5_phaseloc"] if m in s.index]
     s = s.loc[order]
-    colors = {"B0_constant": "#999999", "B2_gbt": "#4c72b0", "M3_full": "#dd8452", "M4_full": "#c44e52"}
-    fig, ax = plt.subplots(figsize=(6.6, 4.0))
+    colors = {"B0_constant": "#999999", "B2_gbt": "#4c72b0", "M3_full": "#dd8452",
+              "M4_full": "#c44e52", "M5_phaseloc": "#8172b3"}
+    fig, ax = plt.subplots(figsize=(7.4, 4.0))
     ax.bar([PRETTY[m] for m in order], s["AP_mean"], yerr=s["AP_std"], capsize=3,
            color=[colors[m] for m in order], edgecolor="black", lw=0.5)
     ax.axhline(s.loc["B0_constant", "AP_mean"], color="grey", ls="--", lw=1, label="base rate")
-    gain = s.loc["M4_full", "AP_mean"] - s.loc["M3_full", "AP_mean"]
+    g4 = s.loc["M4_full", "AP_mean"] - s.loc["M3_full", "AP_mean"]
+    g5 = s.loc["M5_phaseloc", "AP_mean"] - s.loc["M3_full", "AP_mean"] if "M5_phaseloc" in s.index else float("nan")
     ax.set_ylabel("Average Precision (mean ± sd)")
-    ax.set_title(f"Does recent history add? — {NICE.get(key, key)}\nM4−M3 AP gain = {gain:+.4f}")
+    ax.set_title(f"Skill ladder — {NICE.get(key, key)}\n"
+                 f"M4−M3 (recency) = {g4:+.4f},  M5−M3 (loc×phase) = {g5:+.4f}")
     ax.legend(fontsize=9)
     fig.savefig(fd / f"fig_recency_value_{key}.png")
     plt.close(fig)
@@ -166,12 +169,12 @@ def main() -> None:
     set_global_seed()
     td, ad, fd = get_path("tables_dir"), get_path("artifacts_dir"), get_path("figures_dir")
     for key in MODELED:
-        if not (ad / f"final_M4_full_seq_{key}.pkl").exists():
+        if not (ad / f"final_{PRESCRIBE_MODEL}_seq_{key}.pkl").exists():
             print(f"[skip] {key}: seq artifacts missing (run `make model-seq`)")
             continue
         df = build_features_seq(key)
         df["hand"] = np.where(df["rh_code"] == 1, "RH", "LH")
-        wgam = joblib.load(ad / f"final_M4_full_seq_{key}.pkl")
+        wgam = joblib.load(ad / f"final_{PRESCRIBE_MODEL}_seq_{key}.pkl")
         rgam = joblib.load(ad / f"final_runs_seq_{key}.pkl")
         fig_recency_value(key, td, fd)
         fig_wicket_map(key, df, wgam, rgam, fd)
