@@ -88,10 +88,26 @@ def main() -> None:
                   f"recommended zone vs.\\ elsewhere, per context stratum. NOT causal "
                   f"(see text).", "tab:policy_backtest"))
 
-    # ---- recommendations (primary) ----
+    # ---- frontier recommendations (primary) ----
     rf = td / f"recommendations_seq_{PRIMARY}.csv"
     if rf.exists():
-        pd.read_csv(rf).to_csv(td / "recommendations_display.csv", index=False)
+        r = pd.read_csv(rf)
+        fr = r[r.get("on_frontier", False) == True].copy()      # noqa: E712
+        if len(fr):
+            fr["Stratum"] = fr["pace_spin"] + " / " + fr["phase"] + " / " + fr["hand"]
+            fr["Zone"] = fr["length_zone"] + " / " + fr["line_zone"]
+            fr["P(wkt)"] = (100 * fr["p_wkt"]).map("{:.2f}\\%".format)
+            fr["E[runs]"] = fr["e_runs"].map("{:.2f}".format)
+            fr["Obs"] = (100 * fr["obs_rate"]).map("{:.2f}\\%".format)
+            fr["End"] = fr["end"].fillna("")
+            disp = fr[["Stratum", "Zone", "P(wkt)", "E[runs]", "Obs", "n", "End"]]
+            disp.to_csv(td / "frontier_display.csv", index=False)
+            _paper("tab_frontier.tex", df_to_latex(
+                disp, f"Pareto-frontier zones (wicket vs.\\ runs) per context stratum "
+                      f"({PRIMARY}). 'End' marks the most attacking (max model P(wkt)) "
+                      f"and most economical (min E[runs]) frontier zones; 'Obs' is the "
+                      f"real observed wicket rate in the zone. The coach chooses along "
+                      f"the frontier.", "tab:frontier"))
 
     print(f"[tables-seq] wrote recency_value / zone_calibration / policy_backtest "
           f"(CSV in {td}, LaTeX in paper/)")

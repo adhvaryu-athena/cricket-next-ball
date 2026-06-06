@@ -42,14 +42,15 @@ def _realistic_pool(seed: int = 0) -> pd.DataFrame:
 def test_thin_hotspot_is_never_recommended():
     df = _realistic_pool()
     rec = recommend(df, _StubWicket(), _StubRuns(), ctx=np.zeros(29))
-    # there ARE supported zones, so it should recommend *something*...
-    assert rec["recommended"] is not None
-    # ...but never the thin far-outside-off region the stub model prefers
-    assert rec["recommended"]["line_off_m"] < 1.1, rec["recommended"]
-    # and no recommendable cell may sit in that thin region
+    # there ARE supported zones, so it should NOT refuse...
+    assert not rec["refused"]
+    # ...but the thin far-outside-off region the stub prefers must never be offered:
+    # no recommendable grid cell there, and no zone in the trade-off is wide_off.
     line_axis = rec["line_axis"]
-    thin_cols = line_axis > 1.1
-    assert not rec["recommendable"][:, thin_cols].any()
+    assert not rec["recommendable"][:, line_axis > 1.1].any()
+    assert "wide_off" not in set(rec["zone_tradeoff"]["line_zone"])
+    # the high-P stub region cannot appear on the Pareto frontier either
+    assert rec["aggressive"]["line_zone"] != "wide_off"
 
 
 def test_fake_hotspot_zone_is_unsupported():
@@ -65,5 +66,6 @@ def test_all_thin_pool_refuses():
     df = pd.DataFrame({"pitch_y": rng.normal(6, 0.1, 12), "line_off": rng.normal(0.2, 0.05, 12),
                        "y": np.zeros(12, int), "runs_off_ball": rng.integers(0, 7, 12)})
     rec = recommend(df, _StubWicket(), _StubRuns(), ctx=np.zeros(29))
-    assert rec["recommended"] is None
+    assert rec["refused"] is True
     assert "support" in rec["reason"]
+    assert rec["zone_tradeoff"].empty

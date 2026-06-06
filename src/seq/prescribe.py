@@ -1,24 +1,21 @@
-"""The prescriptive "where should the bowler pitch?" tool.
+"""The prescriptive "where should the bowler pitch?" tool — frontier edition.
 
-Given a live context (match state + recent ball-by-ball history), it produces a
-reward surface over pitch location and recommends where to bowl — but ONLY within
-data-supported regions, with per-zone uncertainty, and it REFUSES to advise where
-data is thin. This directly addresses the project's known failure mode (a fake
-"hotspot" estimated from 16 balls / 0 wickets): recommendations are doubly gated
-by (1) a kernel-density mask over real deliveries (same recipe as figures.py) and
+Rather than collapse wickets and runs into one weight (which forces an arbitrary
+"a wicket = N runs" choice), the tool reports the **wicket-vs-runs trade-off** per
+pitch zone and the **Pareto frontier** of non-dominated zones, so a coach chooses
+aggression: the high-P(wkt) end (attacking, costs runs) through the low-E[runs]
+end (defensive). Each zone carries its OBSERVED wicket rate (Wilson 95% CI) and
+delivery count, so confidence is visible, not just a point estimate.
+
+Everything is doubly support-gated and REFUSES where data is thin — the guard
+against the project's known failure mode (a phantom hotspot from ~16 balls/0
+wickets): (1) a kernel-density mask over real deliveries (figures.py recipe) and
 (2) a coarse-zone support floor (min deliveries + min wickets).
 
-reward(location | context) = P(wicket | location, context, recency)
-                             - lambda * E[runs | location, context, recency]
-
-with P from the wicket GAM (M4_full by default) and E[runs] from the runs GAM,
-both refit on all data by models_seq. The recommendation is the argmax reward over
-supported cells; we also return a ranked top-k of supported coarse zones, each with
-its OBSERVED wicket rate (Wilson 95% CI) and delivery count so a coach sees
-confidence, not just a point estimate.
-
-This is decision-support on observational data, not a causal guarantee — see
-evaluate_seq.policy_backtest for the honest (associational) validation.
+P(wkt) comes from the wicket GAM (M4_full); E[runs] from the runs GAM; both refit
+on all data by models_seq. This is decision-support on observational data, not a
+causal guarantee — see evaluate_seq.policy_backtest for the honest (associational)
+validation.
 """
 from __future__ import annotations
 
@@ -55,7 +52,7 @@ def _edges(centers: np.ndarray) -> np.ndarray:
 def reference_context(df: pd.DataFrame, subset: np.ndarray | None = None) -> np.ndarray:
     """A realistic feature vector: median of continuous + mode of categorical
     features over the pool (optionally a stratum subset). Location entries are
-    placeholders — recommend()/reward_surface() overwrite them with the grid."""
+    placeholders — recommend()/surfaces() overwrite them with the grid."""
     d = df if subset is None else df.loc[subset]
     ref = [float(d[c].median()) for c in SEQ_CONT]
     ref += [float(d[c].mode().iloc[0]) for c in SEQ_CAT]
@@ -63,8 +60,8 @@ def reference_context(df: pd.DataFrame, subset: np.ndarray | None = None) -> np.
 
 
 # ----------------------------------------------------- surfaces & support -----
-def reward_surface(wgam, rgam, ctx: np.ndarray, grid, lam: float):
-    """Return (p_wkt, e_runs, reward) grids of shape (len(len_axis), len(line_axis))."""
+def surfaces(wgam, rgam, ctx: np.ndarray, grid):
+    """Return (p_wkt, e_runs) grids of shape (len(len_axis), len(line_axis))."""
     len_axis, line_axis = grid
     YY, XX = np.meshgrid(len_axis, line_axis, indexing="ij")     # rows=length, cols=line
     G = np.tile(ctx, (YY.size, 1))
@@ -72,8 +69,7 @@ def reward_surface(wgam, rgam, ctx: np.ndarray, grid, lam: float):
     G[:, IDX_LOC[1]] = XX.ravel()                                # line_off (mirrored)
     p = np.clip(np.asarray(wgam.predict_proba(G), float), 1e-6, 1 - 1e-6)
     r = np.clip(np.asarray(rgam.predict(G), float), 0.0, None)   # expected runs >= 0
-    p, r = p.reshape(YY.shape), r.reshape(YY.shape)
-    return p, r, p - lam * r
+    return p.reshape(YY.shape), r.reshape(YY.shape)
 
 
 def density_mask(df: pd.DataFrame, grid, cfg: dict = CONFIG) -> np.ndarray:
@@ -104,72 +100,76 @@ def zone_support(df: pd.DataFrame, cfg: dict = CONFIG) -> pd.DataFrame:
 
 
 def _grid_zone_indices(grid, cfg: dict = CONFIG):
-    """Map each grid cell to its coarse (length_zone, line_zone) label indices."""
+    """Map each grid axis position to its coarse length/line label index."""
     len_axis, line_axis = grid
     z = cfg["zones"]
-    li = np.digitize(len_axis, z["length_edges_m"])             # 0..len(LENGTH_LABELS)-1
-    xi = np.digitize(line_axis, z["line_off_edges_m"])          # 0..len(LINE_LABELS)-1
-    return li, xi
+    return np.digitize(len_axis, z["length_edges_m"]), np.digitize(line_axis, z["line_off_edges_m"])
+
+
+def _pareto_frontier(tradeoff: pd.DataFrame) -> pd.Series:
+    """Skyline (maximize p_wkt, minimize e_runs): a zone is on the frontier iff no
+    other zone has both >= p_wkt and <= e_runs."""
+    order = tradeoff.sort_values(["p_wkt", "e_runs"], ascending=[False, True])
+    on, min_runs = [], np.inf
+    for idx, r in order.iterrows():
+        if r["e_runs"] < min_runs - 1e-9:
+            on.append(idx)
+            min_runs = r["e_runs"]
+    return tradeoff.index.isin(on)
 
 
 # --------------------------------------------------------- recommend ----------
-def recommend(df, wgam, rgam, ctx, grid=None, lam: float | None = None,
-              top_k: int | None = None, cfg: dict = CONFIG) -> dict:
-    """Recommend where to bowl for one context. Doubly support-gated; refuses when
-    no zone clears the support floor. Returns surfaces (masked), the recommended
-    point+zone, and a ranked top-k of supported zones with observed-rate intervals."""
+def recommend(df, wgam, rgam, ctx, grid=None, cfg: dict = CONFIG) -> dict:
+    """Build the wicket-vs-runs trade-off across supported zones for one context.
+    Doubly support-gated; refuses when no zone clears the floor. Returns the model
+    surfaces, the recommendable mask, the per-zone trade-off (with Pareto frontier
+    flag + observed-rate intervals), and the two frontier ends."""
     grid = make_grid(cfg) if grid is None else grid
-    lam = cfg["prescribe"]["reward_runs_weight"] if lam is None else lam
-    top_k = cfg["prescribe"]["top_k"] if top_k is None else top_k
     len_axis, line_axis = grid
-
-    p, r, reward = reward_surface(wgam, rgam, ctx, grid, lam)
-    thin = density_mask(df, grid, cfg)                          # density gate
+    p, e_runs = surfaces(wgam, rgam, ctx, grid)
+    thin = density_mask(df, grid, cfg)
     zsup = zone_support(df, cfg)
-    supported_zones = {(z.length_zone, z.line_zone) for z in zsup.itertuples() if z.supported}
+    supported = {(z.length_zone, z.line_zone) for z in zsup.itertuples() if z.supported}
 
-    # coarse-zone gate: a grid cell is recommendable only if its zone is supported
     li, xi = _grid_zone_indices(grid, cfg)
-    zone_ok = np.zeros_like(reward, dtype=bool)
-    for i, a in enumerate(li):
-        for j, b in enumerate(xi):
-            zone_ok[i, j] = (LENGTH_LABELS[a], LINE_LABELS[b]) in supported_zones
-    recommendable = (~thin) & zone_ok
+    LI = np.broadcast_to(li[:, None], p.shape)
+    XI = np.broadcast_to(xi[None, :], p.shape)
+    sup_mat = np.zeros((len(LENGTH_LABELS), len(LINE_LABELS)), bool)
+    for cl, cn in supported:
+        sup_mat[LENGTH_LABELS.index(cl), LINE_LABELS.index(cn)] = True
+    recommendable = (~thin) & sup_mat[LI, XI]
 
-    masked_reward = np.where(recommendable, reward, np.nan)
-    out = {"len_axis": len_axis, "line_axis": line_axis,
-           "p_wkt": p, "e_runs": r, "reward": reward,
-           "recommendable": recommendable, "lam": lam}
-
+    out = {"len_axis": len_axis, "line_axis": line_axis, "p_wkt": p, "e_runs": e_runs,
+           "recommendable": recommendable}
     if not recommendable.any():                                 # REFUSE
-        out.update(recommended=None, reason="insufficient data support", top_zones=pd.DataFrame())
+        out.update(refused=True, reason="insufficient data support",
+                   zone_tradeoff=pd.DataFrame(), aggressive=None, economical=None)
         return out
 
-    fi, fj = np.unravel_index(np.nanargmax(masked_reward), masked_reward.shape)
-    out["recommended"] = {
-        "length_m": float(len_axis[fi]), "line_off_m": float(line_axis[fj]),
-        "length_zone": LENGTH_LABELS[li[fi]], "line_zone": LINE_LABELS[xi[fj]],
-        "p_wkt": float(p[fi, fj]), "e_runs": float(r[fi, fj]), "reward": float(reward[fi, fj])}
-
-    # rank supported coarse zones by mean (recommendable) reward, attach observed CI
-    recs = []
-    for z in zsup[zsup["supported"]].itertuples():
-        cells = np.array([[recommendable[i, j] and LENGTH_LABELS[li[i]] == z.length_zone
-                           and LINE_LABELS[xi[j]] == z.line_zone
-                           for j in range(len(line_axis))] for i in range(len(len_axis))])
-        if cells.any():
-            recs.append({"length_zone": z.length_zone, "line_zone": z.line_zone,
-                         "mean_reward": float(np.nanmean(np.where(cells, reward, np.nan))),
-                         "n": z.n, "n_wkt": z.n_wkt, "obs_rate": z.obs_rate,
-                         "obs_lo": z.obs_lo, "obs_hi": z.obs_hi, "mean_runs": z.mean_runs})
-    out["top_zones"] = (pd.DataFrame(recs).sort_values("mean_reward", ascending=False)
-                        .head(top_k).reset_index(drop=True))
+    zlut = {(z.length_zone, z.line_zone): z for z in zsup.itertuples()}
+    rows = []
+    for cl, cn in supported:
+        m = recommendable & (LI == LENGTH_LABELS.index(cl)) & (XI == LINE_LABELS.index(cn))
+        if not m.any():
+            continue
+        z = zlut[(cl, cn)]
+        rows.append({"length_zone": cl, "line_zone": cn,
+                     "p_wkt": float(np.mean(p[m])), "e_runs": float(np.mean(e_runs[m])),
+                     "obs_rate": z.obs_rate, "obs_lo": z.obs_lo, "obs_hi": z.obs_hi,
+                     "n": z.n, "n_wkt": z.n_wkt})
+    tradeoff = pd.DataFrame(rows)
+    tradeoff["on_frontier"] = _pareto_frontier(tradeoff)
+    tradeoff = tradeoff.sort_values("p_wkt", ascending=False).reset_index(drop=True)
+    front = tradeoff[tradeoff["on_frontier"]]
+    out.update(refused=False, reason=None, zone_tradeoff=tradeoff,
+               aggressive=front.sort_values("p_wkt", ascending=False).iloc[0].to_dict(),
+               economical=front.sort_values("e_runs", ascending=True).iloc[0].to_dict())
     return out
 
 
 # --------------------------------------------------------------- main ---------
 def main() -> None:
-    """`make prescribe` — write recommendation tables per context stratum."""
+    """`make prescribe` — write the per-stratum zone trade-off + frontier table."""
     import joblib
     from .features_seq import build_features_seq
     set_global_seed()
@@ -192,23 +192,23 @@ def main() -> None:
             ctx = reference_context(df, subset=df.index.isin(g.index))
             rec = recommend(df, wgam, rgam, ctx, grid)
             base = dict(zip(STRATA, keys))
-            if rec["recommended"] is None:
+            if rec["refused"]:
                 refused += 1
-                rows.append({**base, "recommended": "REFUSED (thin support)"})
+                rows.append({**base, "length_zone": "REFUSED", "line_zone": rec["reason"]})
                 continue
-            r = rec["recommended"]
-            tz = rec["top_zones"]
-            rows.append({**base,
-                         "rec_length_zone": r["length_zone"], "rec_line_zone": r["line_zone"],
-                         "rec_length_m": round(r["length_m"], 2), "rec_line_off_m": round(r["line_off_m"], 2),
-                         "p_wkt": round(r["p_wkt"], 4), "e_runs": round(r["e_runs"], 3),
-                         "reward": round(r["reward"], 4),
-                         "top_zones": "; ".join(f"{t.length_zone}/{t.line_zone}"
-                                                f"(obs={t.obs_rate:.3f},n={t.n})"
-                                                for t in tz.itertuples())})
+            agg = (rec["aggressive"]["length_zone"], rec["aggressive"]["line_zone"])
+            eco = (rec["economical"]["length_zone"], rec["economical"]["line_zone"])
+            for t in rec["zone_tradeoff"].itertuples():
+                end = "aggressive" if (t.length_zone, t.line_zone) == agg else \
+                      "economical" if (t.length_zone, t.line_zone) == eco else ""
+                rows.append({**base, "length_zone": t.length_zone, "line_zone": t.line_zone,
+                             "p_wkt": round(t.p_wkt, 4), "e_runs": round(t.e_runs, 3),
+                             "obs_rate": round(t.obs_rate, 4), "n": t.n, "n_wkt": t.n_wkt,
+                             "on_frontier": t.on_frontier, "end": end})
         pd.DataFrame(rows).to_csv(td / f"recommendations_seq_{key}.csv", index=False)
-        print(f"[prescribe] {key}: {len(rows)} strata, {refused} refused -> "
-              f"recommendations_seq_{key}.csv")
+        n_front = sum(1 for r in rows if r.get("on_frontier"))
+        print(f"[prescribe] {key}: {len(rows)} zone-rows across strata, {n_front} on-frontier, "
+              f"{refused} strata refused -> recommendations_seq_{key}.csv")
 
 
 if __name__ == "__main__":

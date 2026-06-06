@@ -71,23 +71,23 @@ def zone_calibration(oof: pd.DataFrame, model: str = "M4_full",
 
 
 def policy_backtest(oof: pd.DataFrame, model: str = "M4_full",
-                    lam: float | None = None, cfg: dict = CONFIG) -> pd.DataFrame:
-    """Associational backtest: observed outcomes where bowlers actually bowled the
-    model-recommended zone vs elsewhere, per context stratum (support-constrained)."""
+                    cfg: dict = CONFIG) -> pd.DataFrame:
+    """Associational backtest of the WICKET surface: per context stratum, the model
+    recommends the supported zone with the highest predicted P(wicket); we then
+    compare the OBSERVED out-of-fold wicket rate (and runs) on deliveries bowlers
+    actually sent to that zone vs elsewhere. Wilson 95% intervals. NOT causal."""
     sup = cfg["prescribe"]["support"]
-    lam = cfg["prescribe"]["reward_runs_weight"] if lam is None else lam
     d = assign_zones(oof, cfg)
     d["zone"] = d["length_zone"].astype(str) + " / " + d["line_zone"].astype(str)
-    d["reward"] = d[f"p_{model}"] - lam * d["runs_pred"]
 
-    # per stratum x zone aggregates (reward from OOF preds; counts/obs from data)
+    # per stratum x zone aggregates (predicted P from OOF; counts/obs from data)
     agg = (d.groupby(STRATA + ["zone"], observed=True)
-             .agg(mean_reward=("reward", "mean"), n=("y", "size"), n_wkt=("y", "sum"))
+             .agg(mean_pred=(f"p_{model}", "mean"), n=("y", "size"), n_wkt=("y", "sum"))
              .reset_index())
     agg["supported"] = (agg["n"] >= sup["min_zone_deliveries"]) & (agg["n_wkt"] >= sup["min_zone_wickets"])
 
-    # recommended zone per stratum = max mean reward among supported zones
-    rec = (agg[agg["supported"]].sort_values("mean_reward", ascending=False)
+    # recommended zone per stratum = highest predicted wicket prob among supported zones
+    rec = (agg[agg["supported"]].sort_values("mean_pred", ascending=False)
               .groupby(STRATA, observed=True).head(1)[STRATA + ["zone"]]
               .rename(columns={"zone": "rec_zone"}))
     d = d.merge(rec, on=STRATA, how="left")

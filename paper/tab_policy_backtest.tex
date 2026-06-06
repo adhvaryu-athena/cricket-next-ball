@@ -1,0 +1,23 @@
+\begin{table}[t]
+\centering
+\caption{Associational where-to-bowl backtest (mens_ipl): observed out-of-fold wicket rate on deliveries bowlers actually sent to the recommended zone vs.\ elsewhere, per context stratum. NOT causal (see text).}
+\label{tab:policy_backtest}
+\begin{tabular}{lrrrrr}
+\toprule
+Stratum & Recommended & n\_rec & WktRec & WktOther & Lift \\
+\midrule
+pace / death / LH & good / wide\_off & 127 & 13.39\% & 7.43\% & 1.80 \\
+pace / death / RH & good / wide\_off & 606 & 9.74\% & 7.75\% & 1.26 \\
+pace / middle / LH & good / outside\_off & 1383 & 5.86\% & 3.63\% & 1.61 \\
+pace / middle / RH & short / leg & 208 & 5.29\% & 3.82\% & 1.38 \\
+pace / powerplay / LH & short / leg & 816 & 5.76\% & 3.61\% & 1.59 \\
+pace / powerplay / RH & short / leg & 344 & 5.23\% & 3.58\% & 1.46 \\
+spin / death / LH & good / wide\_off & 54 & 16.67\% & 8.18\% & 2.04 \\
+spin / death / RH & good / wide\_off & 175 & 5.14\% & 6.73\% & 0.76 \\
+spin / middle / LH & good / wide\_off & 241 & 2.90\% & 4.22\% & 0.69 \\
+spin / middle / RH & good / wide\_off & 599 & 4.17\% & 4.00\% & 1.04 \\
+spin / powerplay / LH & good / outside\_off & 959 & 3.13\% & 3.32\% & 0.94 \\
+spin / powerplay / RH & good / outside\_off & 2154 & 4.55\% & 3.06\% & 1.49 \\
+\bottomrule
+\end{tabular}
+\end{table}
