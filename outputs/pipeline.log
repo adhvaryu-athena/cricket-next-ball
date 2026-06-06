@@ -1,0 +1,35 @@
+
+[mens_ipl] pool=135,174 pos=6334 base_rate=0.0469
+   chosen lambda (by out-of-fold AP): {'M1_location': 0.1, 'M2_context': 1.0, 'M3_full': 0.1}
+   repeat 0 done (5 folds)
+   repeat 1 done (5 folds)
+   repeat 2 done (5 folds)
+   repeat 3 done (5 folds)
+   repeat 4 done (5 folds)
+      model  AP_mean  AP_std  Brier_mean  Brier_std  AP_over_base
+B0_constant   0.0469  0.0002      0.0447     0.0002        1.0000
+B1_logistic   0.0732  0.0021      0.0443     0.0002        1.5626
+     B2_gbt   0.0781  0.0025      0.0443     0.0002        1.6674
+M1_location   0.0559  0.0015      0.0446     0.0002        1.1939
+ M2_context   0.0756  0.0025      0.0443     0.0002        1.6141
+    M3_full   0.0807  0.0031      0.0442     0.0002        1.7221
+   hotspot held-out: obs=0.0530 pred=0.0519 base=0.0469
+
+[mens_odi] pool=213,078 pos=5547 base_rate=0.0260
+   chosen lambda (by out-of-fold AP): {'M1_location': 0.1, 'M2_context': 1.0, 'M3_full': 0.6}
+   repeat 0 done (5 folds)
+   repeat 1 done (5 folds)
+   repeat 2 done (5 folds)
+   repeat 3 done (5 folds)
+   repeat 4 done (5 folds)
+      model  AP_mean  AP_std  Brier_mean  Brier_std  AP_over_base
+B0_constant   0.0260  0.0000      0.0254     0.0000        1.0000
+B1_logistic   0.0447  0.0021      0.0252     0.0000        1.7179
+     B2_gbt   0.0481  0.0024      0.0252     0.0001        1.8466
+M1_location   0.0315  0.0014      0.0253     0.0000        1.2105
+ M2_context   0.0482  0.0034      0.0252     0.0001        1.8508
+    M3_full   0.0498  0.0033      0.0252     0.0001        1.9145
+   hotspot held-out: obs=0.0272 pred=0.0260 base=0.0260
+[figures] mens_ipl: surface, ladder, reliability, length-profile -> /home/pangea/Documents/ninaad/cricket-next-ball/outputs/figures
+[figures] mens_odi: surface, ladder, reliability, length-profile -> /home/pangea/Documents/ninaad/cricket-next-ball/outputs/figures
+[tables] wrote results_main / per_slice / hotspot (CSV in /home/pangea/Documents/ninaad/cricket-next-ball/outputs/tables, LaTeX in paper/)

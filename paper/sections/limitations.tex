@@ -1,0 +1,36 @@
+\section{Limitations}\label{sec:limits}
+
+\paragraph{Everything is conditional on tracking.}
+The model is fitted only to deliveries with successful Hawk-Eye tracking, and the
+missingness is not random (Section~\ref{sec:data}). In IPL the effect is small
+but real: untracked legal balls have roughly half the wicket rate of tracked
+balls (2.8\% vs.\ 4.7\%), so the modelled base rate is mildly optimistic relative
+to all legal deliveries. In ODI the missingness is large (33.5\%) but its
+mechanism is benign---whole-match broadcast coverage, with an identical wicket
+rate for tracked and untracked deliveries---so we treat ODI as a replication over
+tracked, fully-recorded matches rather than a population estimate. We state
+results as conditional associations under successful tracking, not as
+unconditional truths about all deliveries bowled.
+
+\paragraph{Observational, not causal.}
+The ladder controls for \emph{measured} context (speed, bowler type, phase,
+handedness, situational state). It cannot control for unmeasured confounders such
+as individual bowler skill, batter identity, pitch and venue conditions, or
+bowler intent. ``Does the hotspot survive context'' is therefore answered for the
+context we can observe; a residual location effect may still encode unmeasured
+factors correlated with where bowlers choose to pitch. We model deliveries, not
+decisions, and make no coaching or actionability claim beyond the held-out
+hotspot rate we report.
+
+\paragraph{Modelling simplifications.}
+The chase target is taken as the first-innings total plus one, ignoring
+Duckworth--Lewis--Stern adjustments in rain-affected matches; this affects only
+the required-run-rate feature in second innings. Pace/spin is a coarse proxy
+derived from \texttt{bowling\_style}. The left-hander reflection assumes
+approximate left/right symmetry of the pitch map, which we examine as a
+robustness check: after reflection, right- and left-handers show closely
+matching good-length \emph{outside-off} wicket rates (5.4\% vs.\ 5.1\%),
+supporting the mirror for the region of interest, though agreement is weaker on
+the leg side (4.4\% vs.\ 5.3\%). Findings are for men's
+franchise T20 (primary) and men's ODI (replication) in the covered era; the
+women's data were too sparse (9--23 matches) to model and are left to future work.

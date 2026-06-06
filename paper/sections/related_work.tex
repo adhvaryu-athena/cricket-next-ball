@@ -1,0 +1,42 @@
+\section{Related Work}\label{sec:related}
+
+\paragraph{Probabilistic modelling of in-game events at icSPORTS.}
+Rigorous probabilistic modelling of discrete in-game sports outcomes is
+well within the venue's scope. \cite{attard2023bayesian} develop a Bayesian
+hierarchical model of NBA team scoring, illustrating that carefully specified
+probabilistic models of discrete basketball events---with attention to
+partial pooling and uncertainty---are in-bar here. Our work shares that
+statistical posture but targets a different sport, a different event (a wicket),
+and a spatial covariate (ball-tracking impact location) rather than team-level
+scoring. \TODO{confirm exact pages/editors for \cite{attard2023bayesian}.}
+
+\paragraph{Where the venue's computing work usually sits.}
+Much of the analytics work at this venue is system- or recognition-oriented:
+for example, deep-learning recognition of basketball shot types and actions
+\cite{icsports2021shottype}, and sensor/tracking-system contributions
+\cite{icsports2024tracking}. We differentiate: this paper is not a system build
+or an action-recognition pipeline, but a \emph{validated probability model} on
+large observational ball-tracking data, evaluated for calibration and
+out-of-sample discrimination. \TODO{supply the two Area-1 icSPORTS citations.}
+
+\paragraph{Cricket and machine learning.}
+Cricket has attracted machine-learning attention, but predominantly for
+\emph{match-} or \emph{innings-level} outcomes rather than ball-level spatial
+modelling: Indian Premier League match-result prediction with Naive Bayes,
+random forests and $k$-nearest neighbours \cite{ipl_matchresult_pred}; cricket
+stroke prediction from pose estimation and random forests
+\cite{cricket_stroke_pose}; and score prediction for international and franchise
+cricket \cite{cricket_score_pred}. Cricket ball-tracking (Hawk-Eye)
+\emph{wicket-probability} modelling has, to our knowledge, not appeared at
+icSPORTS and remains underexplored relative to, e.g., football expected goals
+(xG) or tennis serve models. \TODO{verify the three cricket-ML citations.}
+
+\paragraph{Ball-tracking precedent in other sports.}
+The closest methodological cousins are Hawk-Eye-based predictive models in
+racket and ball sports---for instance modelling tennis serve type and serve
+location from Hawk-Eye trajectories \cite{tennis_hawkeye_serve}. These establish
+ball-tracking coordinates as legitimate, informative predictors; we transfer that
+idea to cricket pitch-location and pair it with a context-controlled evaluation
+that asks not merely \emph{whether} location predicts, but whether it predicts
+\emph{beyond} the situations in which deliveries are bowled.
+\TODO{verify the tennis Hawk-Eye citation.}

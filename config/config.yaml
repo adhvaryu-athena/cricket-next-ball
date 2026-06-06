@@ -1,0 +1,102 @@
+# =============================================================================
+# Central configuration. Everything reproducible flows from here.
+# Values marked  >>> PROVISIONAL <<<  are still to be CONFIRMED (with the user)
+# against the Phase-1 audit before modeling (Phase 2). Other values were
+# data-confirmed during the Phase-1 schema audit (see docs/data_audit.md).
+# =============================================================================
+
+seed: 42                      # fixed global seed -> deterministic pipeline
+
+paths:
+  raw_dir:       data/raw
+  outputs_dir:   outputs
+  figures_dir:   outputs/figures
+  tables_dir:    outputs/tables
+  artifacts_dir: outputs/artifacts
+  docs_dir:      docs
+
+# Source: github.com/alittlefitness/HawkeyeStats (tidied copy of the official
+# ICC pulselive Hawkeye feed). Unmaintained/stable repo -> read from /main/,
+# no version pin; download date + counts recorded in the manifest instead.
+data_base_url: https://raw.githubusercontent.com/alittlefitness/HawkeyeStats/main/
+datasets:
+  mens_ipl:
+    filename: mensIPLHawkeyeStats.csv
+    format: T20
+    role: primary
+  womens_ipl:
+    filename: womensIPLHawkeyeStats.csv
+    format: T20
+    role: robustness_population_candidate     # tiny (9 matches) — audited, likely not modelable
+  mens_odi:
+    filename: mensODIHawkeyeStats.csv
+    format: ODI
+    role: robustness_format
+  womens_odi:
+    filename: womensODIHawkeyeStats.csv
+    format: ODI
+    role: robustness_population_candidate     # 23 matches — audited as a women's-arm option
+
+# Real bowlingStyle categories (data-confirmed, consistent across datasets).
+pace_spin_map:
+  FAST_SEAM:   pace
+  MEDIUM_SEAM: pace
+  SEAM:        pace
+  LEG_SPIN:    spin
+  OFF_SPIN:    spin
+  ORTHODOX:    spin       # left-arm orthodox (finger spin)
+  UNORTHODOX:  spin       # left-arm wrist spin / "chinaman"
+
+# Cleaning rules (data-confirmed in Phase 1).
+cleaning:
+  speed_floor_mps: 5.0          # ballSpeed below this (incl. -1 sentinel) -> missing
+  pitch_x_box_m: [-3.0, 3.0]    # plausible line; outside -> invalid location
+  pitch_y_box_m: [-2.0, 22.0]   # plausible length (pitch ~20.12 m); outside -> invalid
+  max_innings: 2                # exclude super-overs (innings 3-4)
+  rate_cap_rpo: 36.0            # cap run-rate / required-run-rate (runs/over); >36 is
+                                # unachievable and destabilizes the GAM splines (ODI rrr hit 894)
+
+# Which dismissals count as a (location-attributable) wicket.
+# 'bowler_attributable' excludes run-outs / retired / obstructing / etc.
+# The audit reports BOTH; this sets the modeling target.  >>> CONFIRM <<<
+wicket_definition: bowler_attributable        # bowler_attributable | any_dismissal
+
+# Handedness: missingness is negligible (men's IPL 0, women's IPL 0, men's ODI 16),
+# so drop rows with missing handedness rather than add an 'unknown' category.
+handedness_policy: drop
+
+# Cross-validation (match-grouped, repeated). Used in Phase 2.
+cv:
+  group_col: match_id
+  n_splits: 5
+  n_repeats: 5
+
+# Innings phases by over (1-indexed, inclusive). Shown in the audit so counts
+# can be sanity-checked.  ODI split  >>> PROVISIONAL — confirm in Phase 1 <<<
+phases:
+  T20:
+    powerplay: [1, 6]
+    middle:    [7, 15]
+    death:     [16, 20]
+  ODI:
+    powerplay: [1, 10]
+    middle:    [11, 40]
+    death:     [41, 50]
+
+# Length (down-pitch) and line (across-pitch) zone edges, in METRES.
+# >>> PROVISIONAL <<< to be set from the audited pitch_x/pitch_y distributions
+# and the empirically-determined orientation, then confirmed with the user.
+zones:
+  # Data-confirmed orientation: pitch_y = length from batter's stumps (good-length
+  # wicket peak ~4-7 m); pitch_x = line. Left-handers reflected so off = +line_off.
+  mirror_left_handers: true
+  length_edges_m:   [2.0, 4.0, 7.0, 10.0]   # -> yorker/full | full | good | back-of-length | short
+  line_off_edges_m: [-0.11, 0.11, 0.60]     # off-relative -> leg | stumps | outside-off | wide-off
+  hotspot_length_m:  [4.0, 7.0]             # "good length"
+  hotspot_line_off_m: [0.11, 0.90]          # "outside off" (beyond off stump)
+  orientation_note: "RH off-side at negative pitch_x; LH at positive; line_off = -pitch_x (RH), +pitch_x (LH)"
+
+# Figure styling (Phase 3).
+figures:
+  dpi: 300
+  prob_label: "wicket probability"

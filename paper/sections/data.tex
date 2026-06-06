@@ -1,0 +1,64 @@
+\section{Data}\label{sec:data}
+
+\paragraph{Source and provenance.}
+We use official ICC ball-tracking (Hawk-Eye) deliveries as tidied and
+redistributed by a public repository \cite{hawkeystats_repo}, itself derived from
+the ICC pulselive feed \cite{icc_pulselive}; we cite both the tidied source and
+its origin. Because the repository is stable and unmaintained, we pin no version
+and instead record the download date (2026-06-05) and the resulting delivery and
+wicket counts. Per the source's licensing we redistribute \emph{no} raw data; the
+released package ships a download script and derived/aggregated outputs only.
+
+\paragraph{Datasets.}
+Our primary dataset is men's Indian Premier League (IPL, T20): 149{,}424
+deliveries across 628 matches. For a format-robustness replication we use men's
+One-Day Internationals (ODI, 50 overs): 439{,}105 deliveries across 822 matches.
+Women's IPL (9 matches, 91 bowler-wickets) and women's ODI (23 matches, 218
+bowler-wickets) are too sparse to support the model and are excluded from
+modelling (Section~\ref{sec:limits}).
+
+\paragraph{Features and traps.}
+Each delivery carries impact location \texttt{pitch\_x},\,\texttt{pitch\_y}
+(metres), \texttt{ball\_speed} (m/s), \texttt{bowling\_style},
+\texttt{right\_handed\_bat}, \texttt{runs}, \texttt{dismissal\_details},
+\texttt{delivery} (\emph{innings.over.ball}), \texttt{extras} and
+\texttt{match\_id}. Three traps shape our pipeline. (i) \texttt{field\_x/y} record
+where the ball ended up \emph{after} the outcome and are pure leakage; they are
+never used as predictors. (ii) \texttt{ball\_speed} encodes failed measurement as
+a sentinel ($-1$ / implausibly small); we map values below $5$\,m/s to missing.
+(iii) \texttt{pitch\_x/y} contain out-of-range artefacts (e.g.\ hundreds of metres)
+alongside the real $\pm1$\,m line / $0$--$13$\,m length values, and in the ODI
+file load as strings; we coerce to numeric and null out anything outside a
+plausibility box.
+
+\paragraph{Cleaning decisions.}
+We model \emph{bowler-attributable} wickets---bowled, lbw, caught, stumped,
+caught-and-bowled, hit-wicket---and exclude run-outs and other dismissals not
+caused by where the ball pitched (8.6\% of IPL dismissals, 6.8\% of ODI). We keep
+only legal deliveries (excluding wides and no-balls) and main innings (excluding
+the negligible super-overs: 129 IPL and 13 ODI deliveries). Batter handedness is
+essentially complete (0/0/16 missing across IPL/women's-IPL/ODI), so we simply
+drop the few missing rows rather than impute. We express line relative to the
+batter by reflecting left-handers into a common off-side frame
+(Section~\ref{sec:methods}). After cleaning, the \emph{modelling pool} is
+135{,}174 IPL deliveries (6{,}334 bowler-wickets, base rate 4.69\%) and 213{,}078
+ODI deliveries (5{,}547 bowler-wickets, base rate 2.60\%).
+
+\paragraph{Missingness is not random---the key bias check.}
+All location-based results are conditional on successful tracking, so we quantify
+the conditioning rather than assert it away. In IPL, 3.9\% of legal deliveries
+lack tracking; these untracked balls have a \emph{lower} bowler-wicket rate
+(2.8\% vs.\ 4.7\%), a small selection effect that mildly inflates the modelled
+base rate, but it concerns only $\sim$3\% of legal balls. In ODI, 33.5\% of legal
+deliveries are untracked, but the mechanism is benign: the missingness is
+\emph{whole-match} (260 of 822 matches are essentially untracked, reflecting
+broadcast coverage rather than per-ball failure) and the wicket rate is identical
+for tracked and untracked deliveries ($\approx$2.6\% each). A further 22.6\% of
+ODI deliveries lack \texttt{bowling\_style} and are dropped. We therefore treat
+ODI as a replication conditional on tracked, fully-recorded matches
+(Figure~\ref{fig:miss}).
+
+\safefig{figures/audit_missingness.png}{0.6}{Share of legal deliveries
+missing pitch-location tracking, by dataset. IPL is near-complete; ODI
+missingness is large but whole-match (broadcast coverage) and outcome-balanced.
+\label{fig:miss}}

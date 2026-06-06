@@ -1,0 +1,69 @@
+\section{Methods}\label{sec:methods}
+
+\paragraph{Leakage-free situational state.}
+For each delivery we reconstruct the match state \emph{as known just before the
+ball}. Within each match-innings we form cumulative runs, wickets and legal balls
+by shifting one ball and then accumulating (\,$\mathrm{cumsum}$ of the
+once-shifted series\,), guaranteeing that the state at ball $t$ uses only balls
+$<t$. From these we derive \texttt{balls\_left\_frac}, \texttt{wickets\_in\_hand},
+current run rate, required run rate (in chases) and a second-innings indicator.
+Run rate and required run rate are capped at 36 runs per over: above this the
+match is effectively decided, and the raw ratio (a required rate of several
+hundred late in a lost chase) is numerically unstable for the splines.
+This no-leakage property is asserted by a unit test that recomputes each
+feature by brute force from the strictly-earlier balls and checks equality.
+Crucially, the situational state is built over the \emph{full} delivery sequence
+(including wides/no-balls, which add runs without consuming a legal ball) before
+restricting to the modelling pool.
+
+\paragraph{Geometry.}
+We model length as \texttt{pitch\_y} (distance down the pitch from the batter's
+stumps) and line as \texttt{line\_off}, the across-pitch coordinate reflected for
+left-handers so that ``outside off'' is one consistent direction (positive
+\texttt{line\_off}) for both hands; the reflection sign is fixed empirically from
+the data. We additionally use \texttt{ball\_speed} and the factors pace/spin
+(from \texttt{bowling\_style}), innings phase (powerplay/middle/death) and batter
+handedness.
+
+\paragraph{The nested ladder and baselines.}
+All models predict the next-ball bowler-wicket probability and are scored on
+identical folds. The ladder is: \textbf{M0} a constant equal to the training base
+rate; \textbf{M1} location only, a tensor smooth $\mathrm{te}(\texttt{pitch\_y},
+\texttt{line\_off})$; \textbf{M2} context only (speed, situational state, style,
+phase, handedness; \emph{no} location); and \textbf{M3} the full model,
+location~$+$~context. M1--M3 are logistic generalized additive models
+\cite{pygam, wood2017gam}: a tensor-product smooth for location plus penalized
+splines for the continuous context features and factor terms for the categoricals.
+As comparators on the same features we add a plain logistic regression
+(standardized continuous terms, one-hot categoricals) and a gradient-boosted tree
+\cite{scikit_learn}, so the GAM's value is legible as a delta in skill. The
+question ``does the hotspot survive context'' is answered by \textbf{M3 vs.\ M2}
+(does location add over context?) and by comparing the M1 and M3 location
+surfaces.
+
+\paragraph{Evaluation.}
+We use repeated, stratified, match-grouped cross-validation
+(\,5 folds $\times$ 5 repeats, grouped by \texttt{match\_id} so no match spans
+train and test, stratified on the rare outcome\,). We report Average Precision
+(AP) and the Brier score, both appropriate for a $\sim$3--5\% rare event, as
+mean~$\pm$~standard deviation over the $25$ folds, alongside AP relative to the
+base rate. Per slice (pace/spin $\times$ phase $\times$ hand) we report the number
+of deliveries and wickets and flag slices too thin ($<\!10$ wickets) to interpret.
+Smoothing strength $\lambda$ is selected per GAM variant by out-of-fold AP; skill
+is flat across a broad $\lambda$ range, so the choice is robust.
+
+\paragraph{Calibration and an honest hotspot test.}
+Because the framing is probabilistic, we report calibration explicitly: a
+reliability curve of out-of-fold predictions and the Brier score. We replace the
+prototype's circular ``mean predicted probability in top-decile cells'' lift---which
+compares predictions to predictions---with a held-out test: we bin out-of-fold
+predictions and compare the model's predicted wicket rate against the
+\emph{observed} held-out wicket rate in the good-length/outside-off hotspot,
+with a Wilson 95\% interval on the observed rate. For the plotted probability
+surfaces we do not reuse a best-fold model; we refit a single final model on all
+data at the chosen $\lambda$.
+
+\paragraph{Reproducibility.}
+A fixed global seed, pinned dependencies (pyGAM~0.12.0, scikit-learn~1.9.0,
+pandas~3.0.3, NumPy~2.4.6) and a deterministic pipeline let \texttt{make all}
+regenerate every figure, table and number from the downloaded data.

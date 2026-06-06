@@ -1,0 +1,74 @@
+\section{Results}\label{sec:results}
+
+\paragraph{The ladder: context dominates, location adds a little.}
+Table~\ref{tab:results_main} reports match-grouped cross-validated skill; the
+men's IPL ladder is summarised in Figure~\ref{fig:ladder}. Against a base-rate
+Average Precision (AP) of 0.047, location alone (M1) reaches only
+$0.056\pm0.002$ ($1.19\times$ base), whereas context alone (M2) reaches
+$0.076\pm0.003$ ($1.61\times$). The full model (M3) attains $0.081\pm0.003$
+($1.72\times$), so adding location to a context-aware model improves AP by only
+$\approx0.005$. The GAM edges the gradient-boosted tree ($0.078$) and clearly
+beats plain logistic regression ($0.073$), confirming that the tensor smooth
+captures structure a linear model misses while remaining competitive with a
+flexible learner. Brier scores are essentially flat ($\approx0.044$) as expected
+for a rare event, with M3 lowest.
+
+\safeinput{tab_results_main.tex}{the main results table}
+
+\paragraph{Does the hotspot survive?}
+The location surfaces (Figure~\ref{fig:surface}) show the good-length/outside-off
+peak in the location-only model (M1); once context is controlled (M3) the peak
+\emph{persists but attenuates}---location retains a small, genuine contribution
+rather than vanishing. This is the visual counterpart of the modest M3$-$M2 gap: the hotspot
+survives, but most of the next-ball wicket signal is situational, not spatial.
+
+\safefig{figures/fig_model_ladder_mens_ipl.png}{0.78}{Cross-validated
+Average Precision (mean\,$\pm$\,sd over 25 folds) across the model ladder, men's
+IPL. Location alone (M1) is weakly predictive; context alone (M2) is much
+stronger; the full GAM (M3) is best.\label{fig:ladder}}
+
+\safefig{figures/fig_pitch_map_mens_ipl.png}{0.98}{Wicket probability over the
+pitch for a right-handed batter (broadcast view: off side left, batter's stumps
+top, length increasing toward the bowler). Location only (M1, left) vs.\ after
+match context (M3, right): the good-length/outside-off hotspot is clear in M1 but
+flattens once context is controlled. Grey marks pitch regions with too few
+deliveries to estimate (no spline extrapolation is shown).\label{fig:surface}}
+
+\paragraph{An honest hotspot lift.}
+Replacing the circular top-decile lift with a held-out test
+(Table~\ref{tab:hotspot}), the good-length/outside-off region has an
+\emph{observed} out-of-fold bowler-wicket rate of 5.30\% against a 4.69\% base
+rate---a $1.13\times$ lift---which the model predicts almost exactly (5.19\%).
+The hotspot is thus real and well-calibrated but, in absolute terms, only
+modestly elevated above an average delivery.
+
+\paragraph{Calibration and the descriptive weld.}
+Figure~\ref{fig:calib} shows the M3 reliability curve tracking the diagonal,
+consistent with the low Brier score. The descriptive length profile
+(Figure~\ref{fig:length}) corroborates the model from the data side: the
+bowler-wicket rate peaks at a good length ($\approx$4--6\,m, $\sim$5.8\%), dips
+through back-of-a-length ($\sim$3.4\%), and rises again very short (caught
+hooking/pulling), a bimodal pattern the smooth recovers.
+
+\safefig{figures/fig_reliability_mens_ipl.png}{0.5}{Out-of-fold
+reliability curve for M3 (men's IPL).\label{fig:calib}}
+\safefig{figures/fig_length_profile_mens_ipl.png}{0.7}{Observed
+bowler-wicket rate by length zone with Wilson 95\% intervals (men's
+IPL).\label{fig:length}}
+
+\paragraph{Per-slice honesty.}
+Table~\ref{tab:per_slice} lists per-slice support and M3 skill; powerplay/death
+spin-to-handedness cells with few wickets are flagged as too thin to interpret,
+and we report dispersion rather than a single point estimate.
+
+\paragraph{Format robustness (men's ODI).}
+The pattern replicates at 50-over tempo, if anything more starkly. On
+213{,}078 men's ODI deliveries (base rate 2.60\%), location alone (M1) reaches
+AP $0.032$ ($1.21\times$ base), context alone (M2) $0.048$ ($1.85\times$), and the
+full model (M3) $0.050$ ($1.91\times$); the GAM again matches or beats the
+gradient-boosted tree ($0.048$) and logistic regression ($0.045$). Adding
+location to context is worth only $\approx0.002$ AP (M3$-$M2), and held out, the
+good-length/outside-off hotspot sits just $1.04\times$ the base rate (observed
+2.72\%, Wilson CI $[2.60, 2.84]$, vs.\ 2.60\%). Context dominates location in
+both formats, and the standalone location signal is, if anything, smaller in
+ODIs than in T20.

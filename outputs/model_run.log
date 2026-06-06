@@ -1,0 +1,64 @@
+START 2026-06-05T15:03:21Z  repeats=5  datasets=mens_ipl,mens_odi
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/pangea/Documents/ninaad/cricket-next-ball/src/models.py", line 187, in <module>
+    main()
+  File "/home/pangea/Documents/ninaad/cricket-next-ball/src/models.py", line 183, in main
+    run_dataset(key, args.repeats, n_splits, SEED)
+  File "/home/pangea/Documents/ninaad/cricket-next-ball/src/models.py", line 102, in run_dataset
+    df = build_features(key)
+         ^^^^^^^^^^^^^^^^^^^
+  File "/home/pangea/Documents/ninaad/cricket-next-ball/src/features.py", line 86, in build_features
+    clean = add_situational(clean)
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pangea/Documents/ninaad/cricket-next-ball/src/features.py", line 37, in add_situational
+    df["runs_so_far"] = g["runs"].transform(lambda s: s.shift(1, fill_value=0).cumsum())
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pangea/Documents/ninaad/cricket-next-ball/.venv/lib/python3.11/site-packages/pandas/core/groupby/generic.py", line 786, in transform
+    return self._transform(
+           ^^^^^^^^^^^^^^^^
+  File "/home/pangea/Documents/ninaad/cricket-next-ball/.venv/lib/python3.11/site-packages/pandas/core/groupby/groupby.py", line 1823, in _transform
+    return self._transform_general(func, engine, engine_kwargs, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pangea/Documents/ninaad/cricket-next-ball/.venv/lib/python3.11/site-packages/pandas/core/groupby/generic.py", line 822, in _transform_general
+    res = func(group, *args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pangea/Documents/ninaad/cricket-next-ball/src/features.py", line 37, in <lambda>
+    df["runs_so_far"] = g["runs"].transform(lambda s: s.shift(1, fill_value=0).cumsum())
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pangea/Documents/ninaad/cricket-next-ball/.venv/lib/python3.11/site-packages/pandas/core/generic.py", line 10642, in shift
+    new_data = self._mgr.shift(periods=periods, fill_value=fill_value)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pangea/Documents/ninaad/cricket-next-ball/.venv/lib/python3.11/site-packages/pandas/core/internals/managers.py", line 550, in shift
+    return self.apply("shift", periods=periods, fill_value=fill_value)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pangea/Documents/ninaad/cricket-next-ball/.venv/lib/python3.11/site-packages/pandas/core/internals/managers.py", line 445, in apply
+    applied = getattr(b, f)(**kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pangea/Documents/ninaad/cricket-next-ball/.venv/lib/python3.11/site-packages/pandas/core/internals/blocks.py", line 1626, in shift
+    new_values = self.values.T.shift(periods=periods, fill_value=fill_value).T
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pangea/Documents/ninaad/cricket-next-ball/.venv/lib/python3.11/site-packages/pandas/core/arrays/_mixins.py", line 262, in shift
+    fill_value = self._validate_scalar(fill_value)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pangea/Documents/ninaad/cricket-next-ball/.venv/lib/python3.11/site-packages/pandas/core/arrays/string_.py", line 750, in _validate_scalar
+    raise TypeError(
+TypeError: Invalid value '0' for dtype 'str'. Value should be a string or missing value, got 'int' instead.
+
+[mens_ipl] pool=135,174 pos=6334 base_rate=0.0469
+   chosen lambda (by out-of-fold AP): {'M1_location': 0.1, 'M2_context': 0.6, 'M3_full': 0.1}
+   repeat 0 done (5 folds)
+   repeat 1 done (5 folds)
+   repeat 2 done (5 folds)
+   repeat 3 done (5 folds)
+   repeat 4 done (5 folds)
+      model  AP_mean  AP_std  Brier_mean  Brier_std  AP_over_base
+B0_constant   0.0469  0.0002      0.0447     0.0002        1.0000
+B1_logistic   0.0731  0.0021      0.0443     0.0002        1.5599
+     B2_gbt   0.0780  0.0025      0.0443     0.0002        1.6655
+M1_location   0.0559  0.0015      0.0446     0.0002        1.1939
+ M2_context   0.0753  0.0022      0.0443     0.0002        1.6074
+    M3_full   0.0810  0.0034      0.0442     0.0002        1.7290
+   hotspot held-out: obs=0.0530 pred=0.0519 base=0.0469
+MODELS EXIT 1  END 2026-06-05T15:13:03Z

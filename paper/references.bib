@@ -1,0 +1,111 @@
+% =====================================================================
+% References for the icSPORTS 2026 submission.
+%
+% POLICY (per the brief): real anchors only; NO invented DOIs. Entries marked
+% "% TODO VERIFY" are grounded in the brief's description but their exact
+% authors/title/pages/DOI must be confirmed before final submission. The user
+% will supply the precise icSPORTS precedent citations.
+% =====================================================================
+
+% ---- PRIMARY VENUE ANCHOR (probabilistic modelling of discrete sports events) ----
+@inproceedings{attard2023bayesian,
+  author    = {Attard, Mark and Suda, David and Sammut, Luke},
+  title     = {Bayesian Hierarchical Modelling of Basketball Team Performance:
+               An {NBA} Regular Season Case Study},
+  booktitle = {Proceedings of the International Conference on Sport Sciences
+               Research and Technology Support (icSPORTS)},
+  pages     = {101--111},
+  year      = {2023},
+  publisher = {SciTePress},
+  note      = {% TODO VERIFY editors, DOI, exact author initials}
+}
+
+% ---- VENUE ML-SYSTEMS CONTEXT (Area 1 computing papers; differentiate from this work) ----
+@inproceedings{icsports2021shottype,
+  author    = {TODO},
+  title     = {Deep-learning shot-type / action recognition in basketball},
+  booktitle = {Proceedings of icSPORTS},
+  year      = {2021},
+  publisher = {SciTePress},
+  note      = {% TODO VERIFY exact authors, title, pages, DOI (user to supply)}
+}
+@inproceedings{icsports2024tracking,
+  author    = {TODO},
+  title     = {Sports tracking-system paper},
+  booktitle = {Proceedings of icSPORTS},
+  year      = {2024},
+  publisher = {SciTePress},
+  note      = {% TODO VERIFY exact authors, title, pages, DOI (user to supply)}
+}
+
+% ---- CRICKET-ML LITERATURE (outside icSPORTS; establishes field + the gap) ----
+@article{ipl_matchresult_pred,
+  author  = {TODO},
+  title   = {Machine-learning prediction of {IPL} match results
+             (Naive Bayes / random forest / k-NN)},
+  journal = {Applied Computing and Informatics},
+  year    = {TODO},
+  note    = {% TODO VERIFY (Emerald, Applied Computing and Informatics)}
+}
+@inproceedings{cricket_stroke_pose,
+  author    = {TODO},
+  title     = {Cricket stroke prediction via pose estimation and random forests},
+  booktitle = {TODO},
+  year      = {TODO},
+  note      = {% TODO VERIFY exact venue/authors/year}
+}
+@article{cricket_score_pred,
+  author  = {TODO},
+  title   = {{ICC}/{IPL} score prediction},
+  journal = {TODO},
+  year    = {TODO},
+  note    = {% TODO VERIFY exact venue/authors/year}
+}
+
+% ---- ADJACENT BALL-TRACKING PRECEDENT (methodological cousin) ----
+@article{tennis_hawkeye_serve,
+  author  = {TODO},
+  title   = {Hawk-Eye-based modelling of tennis serve type / serve location},
+  journal = {TODO},
+  year    = {TODO},
+  note    = {% TODO VERIFY exact venue/authors/year}
+}
+
+% ---- DATA SOURCES (cite BOTH the tidied repo and the ICC pulselive origin) ----
+@misc{hawkeyestats_repo,
+  author       = {{alittlefitness}},
+  title        = {{HawkeyeStats}: tidied {ICC} ball-tracking statistics},
+  howpublished = {GitHub repository, \url{https://github.com/alittlefitness/HawkeyeStats}},
+  year         = {2026},
+  note          = {Raw file \texttt{mensIPLHawkeyeStats.csv} et al.; accessed 2026-06-05}
+}
+@misc{icc_pulselive,
+  author       = {{International Cricket Council}},
+  title        = {{ICC} pulselive ball-tracking (Hawk-Eye) data feed},
+  howpublished = {Official ICC match data},
+  note         = {% TODO VERIFY citable form of the pulselive feed}
+}
+
+% ---- METHODS / SOFTWARE ----
+@misc{pygam,
+  author       = {Serv{\'e}n, Daniel and Brummitt, Charlie},
+  title        = {{pyGAM}: Generalized Additive Models in {Python}},
+  year         = {2018},
+  note         = {Version 0.12.0 used. % TODO VERIFY DOI (Zenodo)}
+}
+@article{scikit_learn,
+  author  = {Pedregosa, F. and others},
+  title   = {Scikit-learn: Machine Learning in {Python}},
+  journal = {Journal of Machine Learning Research},
+  volume  = {12},
+  pages   = {2825--2830},
+  year    = {2011}
+}
+@book{wood2017gam,
+  author    = {Wood, Simon N.},
+  title     = {Generalized Additive Models: An Introduction with {R}},
+  edition   = {2nd},
+  publisher = {Chapman and Hall/CRC},
+  year      = {2017},
+  note      = {Methodological reference for penalized splines / tensor smooths}
+}

@@ -1,0 +1,16 @@
+# Pinned environment for the icSPORTS 2026 cricket wicket-probability paper.
+# Python 3.11. Reproduce with:
+#   python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+# Versions captured 2026-06-05 and verified: LogisticGAM(te()+s()+f()) fits,
+# grid-search and 2D tensor partial-dependence surfaces all work on this stack.
+numpy==2.4.6
+pandas==3.0.3
+scipy==1.16.3
+scikit-learn==1.9.0
+pygam==0.12.0
+statsmodels==0.14.6
+matplotlib==3.10.9
+seaborn==0.13.2
+PyYAML==6.0.3
+requests==2.34.2
+pytest==9.0.3

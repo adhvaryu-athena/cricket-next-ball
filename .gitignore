@@ -1,0 +1,35 @@
+# --- Raw data is NEVER committed -------------------------------------------
+# The source repo has no LICENSE (default all-rights-reserved) and the ICC
+# pulselive feed carries its own terms. We ship the download script + derived
+# /aggregated outputs only. Do not redeposit the raw CSVs anywhere.
+data/raw/
+*.csv
+# ...but derived/aggregated result tables ARE part of the repro package:
+!outputs/tables/
+!outputs/tables/*.csv
+
+# --- Python ----------------------------------------------------------------
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# --- LaTeX build artifacts -------------------------------------------------
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.bbl
+paper/*.blg
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+
+# --- Misc ------------------------------------------------------------------
+.claude/
+.DS_Store
+# macOS AppleDouble sidecar files + SMB share deletion turds
+._*
+.smbdelete*
+# stray LaTeX synctex lock files
+*.synctex(busy)

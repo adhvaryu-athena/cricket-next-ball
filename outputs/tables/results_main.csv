@@ -1,0 +1,13 @@
+Dataset,Model,AP,Brier,AP/base
+Men's IPL,Constant,0.047 $\pm$ 0.000,0.0447 $\pm$ 0.0002,1.00
+Men's IPL,Logistic,0.073 $\pm$ 0.002,0.0443 $\pm$ 0.0002,1.56
+Men's IPL,GBT,0.078 $\pm$ 0.003,0.0443 $\pm$ 0.0002,1.67
+Men's IPL,M1 location,0.056 $\pm$ 0.001,0.0446 $\pm$ 0.0002,1.19
+Men's IPL,M2 context,0.076 $\pm$ 0.003,0.0443 $\pm$ 0.0002,1.61
+Men's IPL,M3 full,0.081 $\pm$ 0.003,0.0442 $\pm$ 0.0002,1.72
+Men's ODI,Constant,0.026 $\pm$ 0.000,0.0254 $\pm$ 0.0000,1.00
+Men's ODI,Logistic,0.045 $\pm$ 0.002,0.0252 $\pm$ 0.0000,1.72
+Men's ODI,GBT,0.048 $\pm$ 0.002,0.0252 $\pm$ 0.0001,1.85
+Men's ODI,M1 location,0.032 $\pm$ 0.001,0.0253 $\pm$ 0.0000,1.21
+Men's ODI,M2 context,0.048 $\pm$ 0.003,0.0252 $\pm$ 0.0001,1.85
+Men's ODI,M3 full,0.050 $\pm$ 0.003,0.0252 $\pm$ 0.0001,1.91
