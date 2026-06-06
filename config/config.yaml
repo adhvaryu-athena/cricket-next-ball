@@ -100,3 +100,40 @@ zones:
 figures:
   dpi: 300
   prob_label: "wicket probability"
+
+# =============================================================================
+# Sequence + prescriptive extension (a SEPARATE effort, src/seq/, that builds
+# on the pipeline above without modifying it). Branch: feat/seq-prescribe.
+# =============================================================================
+
+# Recent-balls ("previous-context") feature layer. No-leakage by construction:
+# every feature at ball t uses only balls < t (shift(1) discipline), built on
+# the FULL clean delivery sequence BEFORE the modeling-pool filter — exactly like
+# add_situational. Families are toggleable so ablations are config-driven.
+sequence:
+  window_legal_balls: 6              # sliding window = last over (legal balls only)
+  prev_over_aggregates: true         # also use previous-completed-over runs/wickets/balls
+  families:
+    outcomes:  true                  # rolling runs/dots/boundaries/wickets in the window
+    locations: true                  # mean/spread of recent pitch_y & line_off (mirrored) + zone repeat
+    matchup:   true                  # cumulative bowler-vs-batter history (this innings)
+    momentum:  true                  # dot/boundary streaks, balls-since-wkt, over-to-over RR delta
+  # Matchup history accumulates per (match, innings, batter, bowler) — a DIFFERENT
+  # grouping from the innings-level situational state; it gets its own leakage test.
+  matchup_group: [match_id, innings, batter_id, bowler_id]
+
+# Prescriptive "where to bowl" tool. Recommendations are CONSTRAINED to
+# data-supported regions and always reported with per-zone uncertainty
+# (delivery counts + Wilson intervals); it refuses to advise where data is thin.
+prescribe:
+  reward_runs_weight: 1.0            # lambda in reward = P(wicket) - lambda * E[runs]; tune per phase
+  grid:                             # dense surface grid in batter-relative metres
+    line_off: [-1.0, 1.5, 100]       # [min_m, max_m, n_points]  (mirrored line; off = positive)
+    length:   [0.0, 13.0, 100]       # [min_m, max_m, n_points]  (length from batter's stumps)
+  support:
+    density_floor_frac: 0.01         # mask grid cells with smoothed density < 1% of max (matches figures.py)
+    smooth_sigma: 2.0                # gaussian_filter sigma for the density surface
+    min_zone_deliveries: 50          # refuse to recommend a coarse (length x line) zone with fewer real balls
+    min_zone_wickets: 5              # ...or fewer observed wickets than this
+  top_k: 5                           # length of the ranked recommendation shortlist
+  # Coarse recommendable zones reuse the paper's length/line edges under `zones:` above.
