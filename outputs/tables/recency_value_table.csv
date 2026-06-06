@@ -4,3 +4,8 @@ mens_ipl,GBT,0.079 $\pm$ 0.003,0.0442,1.69
 mens_ipl,M3 loc+ctx,0.081 $\pm$ 0.003,0.0442,1.72
 mens_ipl,M4 +recency,0.081 $\pm$ 0.003,0.0442,1.72
 mens_ipl,M5 loc×phase,0.081 $\pm$ 0.003,0.0442,1.72
+mens_odi,Constant,0.026 $\pm$ 0.000,0.0254,1.00
+mens_odi,GBT,0.048 $\pm$ 0.002,0.0252,1.85
+mens_odi,M3 loc+ctx,0.050 $\pm$ 0.003,0.0252,1.91
+mens_odi,M4 +recency,0.050 $\pm$ 0.003,0.0252,1.92
+mens_odi,M5 loc×phase,0.051 $\pm$ 0.004,0.0251,1.94

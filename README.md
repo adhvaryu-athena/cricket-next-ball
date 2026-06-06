@@ -63,7 +63,8 @@ history** adds over location+context, and turns the wicket surface into a
 support-constrained **"where to bowl"** tool. Headline (men's IPL): recency is a
 predictive **null** (M4$-$M3 $=+0.0001$ AP — recent momentum is already in the
 match-state), but **location-based prescription is validated** (model's top-wicket
-zone: observed 6.8% vs 4.9% elsewhere), presented as a wicket-vs-runs Pareto
+zone: observed 7.0% vs 4.9% elsewhere, replicating in men's ODI at 4.5% vs 3.0%),
+presented as a wicket-vs-runs Pareto
 frontier so a coach picks aggression. See `docs/sequence_prescriptive.md`.
 
 ```bash

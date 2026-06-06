@@ -2,7 +2,7 @@
 
 _Extension to the icSPORTS 2026 hotspot study (branch `feat/seq-prescribe`,
 subpackage `src/seq/`). Builds on the paper pipeline without modifying it. All
-numbers below are men's IPL (T20); reproduce with `make seq`._
+numbers below are men's IPL (T20); the men's ODI replication is noted inline. Reproduce with `make seq`._
 
 ## Question
 
@@ -104,6 +104,19 @@ tool never advises a data-thin location. This is unit-tested against the project
 known failure mode (a phantom hotspot from 16 balls / 0 wickets ~1.5 m outside
 off): `tests/test_prescribe_support.py` confirms it is refused.
 
+## Replication — men's ODI (50-over)
+
+Both findings hold at 50-over tempo (pool 213,078, base rate 2.60%):
+
+* **Recency null replicates:** M4 − M3 = +0.0001 AP (M3 = 0.050, 1.91× base; GBT
+  0.048). The location×phase interaction gives M5 − M3 = +0.0007 — a touch more
+  than IPL but still negligible for prediction.
+* **Prescription replicates:** the policy backtest gives an observed 4.5% vs 3.0%
+  wicket rate in recommended vs other zones (~1.5× lift), and recommendations are
+  phase-specific in their own ODI way (pace/RH: full/stumps in the powerplay → a
+  short/stumps middle → good/stumps at the death — new-ball swing then
+  back-of-a-length, distinct from T20's short-ball powerplay).
+
 ## Honest limitations specific to the extension
 
 * **Interactions help prescription, not skill.** The prescriptive model (M5) adds
@@ -116,9 +129,9 @@ off): `tests/test_prescribe_support.py` confirms it is refused.
 * **Observational, not causal.** The prescriptive lift is an association under the
   deliveries bowlers chose to bowl; we make a decision-support claim, not a causal
   one.
-* **Conditional on tracking; men's IPL only** (ODI replication deferred). The
-  recency null and the prescriptive lift are reported for the tracked, modelled
-  pool.
+* **Conditional on tracking.** Results are for the tracked, modelled pool; men's
+  IPL is primary and men's ODI replicates (above). Women's data remain too sparse
+  (9–23 matches) to model.
 
 ## Reproduce
 

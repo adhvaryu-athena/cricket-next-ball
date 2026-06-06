@@ -58,7 +58,11 @@ Out-of-fold, per-zone observed and predicted wicket rates agree
 (Table~\ref{tab:policy_backtest}) finds that deliveries bowlers actually sent to
 the model's highest-predicted-wicket zone have an observed wicket rate of
 $7.0\%$ vs.\ $4.9\%$ elsewhere---a genuine but \emph{associational} lift (bowlers
-choose where to bowl; we make a decision-support, not a causal, claim).
+choose where to bowl; we make a decision-support, not a causal, claim). Both
+findings replicate in men's ODI (base rate $2.6\%$): recency adds nothing
+($\text{M4}-\text{M3}=+0.0001$) and deliveries to the model's top zone show an
+observed $4.5\%$ vs.\ $3.0\%$ wicket rate, phase-specific in an ODI-appropriate way
+(full at the stumps in the powerplay).
 
 \safefig{figures/fig_tradeoff_frontier_mens_ipl.png}{0.98}{The where-to-bowl
 decision view (men's IPL, pace, RH batter): model wicket probability vs.\ expected
@@ -68,6 +72,6 @@ picks aggression along the frontier.\label{fig:frontier}}
 \paragraph{Limitations.}
 The prescriptive model interacts location with \emph{phase} only; finer
 interactions (location$\times$match-state, per-bowler effects) are left to future
-work, as is the men's ODI replication. The prescriptive lift is associational, not
+work. The prescriptive lift is associational, not
 causal, and all results are conditional on successful Hawk-Eye tracking and shown
 for men's IPL.
