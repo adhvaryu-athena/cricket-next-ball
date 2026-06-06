@@ -55,6 +55,26 @@ paper/       SciTePress LaTeX (anonymized, double-blind)
 docs/        generated data_audit.md
 ```
 
+## Extension: recent-sequence context + a prescriptive tool
+
+A separate effort (branch `feat/seq-prescribe`, subpackage `src/seq/`, kept apart
+from the near-final paper pipeline) asks whether the **recent ball-by-ball
+history** adds over location+context, and turns the wicket surface into a
+support-constrained **"where to bowl"** tool. Headline (men's IPL): recency is a
+predictive **null** (M4$-$M3 $=+0.0001$ AP — recent momentum is already in the
+match-state), but **location-based prescription is validated** (model's top-wicket
+zone: observed 6.8% vs 4.9% elsewhere), presented as a wicket-vs-runs Pareto
+frontier so a coach picks aggression. See `docs/sequence_prescriptive.md`.
+
+```bash
+make seq    # = features-seq model-seq prescribe figures-seq tables-seq
+```
+
+The recency layer preserves the no-leakage discipline (brute-force unit-tested),
+and the tool **refuses data-thin locations** (unit-tested against the project's
+phantom-hotspot failure mode). `make model-seq` is heavy — run under
+`nice`/`chrt --idle` in `tmux` on the shared Rig.
+
 ## Reproducibility
 
 Fixed global seed (`config.yaml: seed`), pinned dependencies, match-grouped CV,

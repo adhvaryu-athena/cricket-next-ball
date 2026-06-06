@@ -1,0 +1,68 @@
+% Draft extension section (recency + prescriptive tool). Standalone: NOT wired
+% into main.tex, so the near-final paper build is undisturbed. \input it when
+% ready. Uses the paper's \safefig / \safeinput macros and generated tables/figs.
+\section{Recent-sequence context and a prescriptive tool}\label{sec:extension}
+
+\paragraph{From description to prescription.}
+The hotspot study establishes that next-ball wicket probability is driven by
+location and match-state. We ask two follow-on questions: does the \emph{recent
+ball-by-ball sequence} leading into a delivery add predictive value, and can the
+calibrated surface be turned into an honest, support-constrained suggestion of
+\emph{where to bowl}? Both are built on the same leakage-free pipeline; the
+recency-augmented pool is row-identical to the main pool.
+
+\paragraph{Leakage-free recency features.}
+For each delivery we add four families of recent-context features over the last
+six legal balls (plus previous-over aggregates), all constructed with the same
+$\mathrm{shift}(1)$ discipline on the full pre-pool sequence: recent
+outcomes (runs/dots/boundaries/wickets), recent \emph{locations} (mean and spread
+of length and mirrored line over the tracked subset), cumulative bowler-vs-batter
+matchup, and momentum (dot/boundary streaks, balls since the last wicket,
+over-to-over run delta). Each feature is checked against a brute-force
+recomputation from the strictly-earlier balls.
+
+\paragraph{Recency is a predictive null.}
+Adding recency (model M4) to the location$+$context model (M3) changes
+match-grouped cross-validated AP from $0.0807$ to $0.0808$
+(Table~\ref{tab:recency_value}): essentially nothing. A gradient-boosted tree with
+all recency features and full interactions still scores below M3, so this is not a
+linear-terms artifact. A direct interrogation (raw association and a
+conditional-on-M3 logit) shows the candidate signals are small and already
+absorbed by match-state, and the largest effect---batter set-ness---runs opposite
+to intuition (in T20, \emph{set} batters fall more per ball, not fresh ones). At
+the single-ball resolution the rare wicket is dominated by \emph{where} and the
+\emph{situation}, not by sequence momentum.
+
+\safeinput{tab_recency_value.tex}{the recency-value table}
+
+\paragraph{Prescription that refuses to extrapolate.}
+The wicket surface, unlike recency, carries an actionable signal. We present the
+wicket-vs-runs \emph{Pareto frontier} of pitch zones (Fig.~\ref{fig:frontier};
+$\mathrm{reward}$ is not collapsed to a single weight), pairing the wicket GAM with
+an $\mathrm{E}[\text{runs}]$ model, so a coach chooses aggression from an attacking
+end (good length, outside off) to an economical end (yorker, wide). Every
+recommendation is doubly support-gated---a kernel-density mask over real
+deliveries and a coarse-zone count floor---so the tool refuses thin regions
+(unit-tested against the known $16$-ball / $0$-wicket phantom hotspot), and each
+zone reports its observed wicket rate with a Wilson interval
+(Table~\ref{tab:zone_calibration}).
+
+\paragraph{Honest validation.}
+Out-of-fold, per-zone observed and predicted wicket rates agree
+(Table~\ref{tab:zone_calibration}). A support-constrained policy backtest
+(Table~\ref{tab:policy_backtest}) finds that deliveries bowlers actually sent to
+the model's highest-predicted-wicket zone have an observed wicket rate of
+$6.8\%$ vs.\ $4.9\%$ elsewhere---a genuine but \emph{associational} lift (bowlers
+choose where to bowl; we make a decision-support, not a causal, claim).
+
+\safefig{figures/fig_tradeoff_frontier_mens_ipl.png}{0.98}{The where-to-bowl
+decision view (men's IPL, pace, RH batter): model wicket probability vs.\ expected
+runs per supported zone, with the Pareto frontier highlighted, by phase. The coach
+picks aggression along the frontier.\label{fig:frontier}}
+
+\paragraph{Limitations.}
+The additive $\mathrm{te}(\text{location})+\text{phase}$ structure means the
+frontier zone \emph{ranking} is phase-invariant (it rescales but does not
+re-order); the empirical backtest surfaces phase-specific zones, indicating
+location$\times$context interactions matter for prescription and are the natural
+next step. Results are conditional on tracking and shown for men's IPL.
