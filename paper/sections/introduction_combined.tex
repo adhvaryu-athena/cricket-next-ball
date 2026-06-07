@@ -1,0 +1,78 @@
+% Combined-paper introduction (hotspot study + recency/prescriptive extension).
+% New file for the icSPORTS combined submission; the hotspot-only introduction
+% remains in sections/introduction.tex (used by paper/main.tex). Class-agnostic.
+\section{Introduction}\label{sec:intro}
+
+A staple of cricket commentary and coaching is that the most dangerous place to
+bowl is a \emph{good length, just outside off stump}: full enough to threaten the
+stumps, short enough to deny the drive, and wide enough of off to invite the
+false shot. Aggregated ball-tracking data appear to bear this out---wickets do
+cluster in that region of the pitch. Yet such a marginal picture is confounded.
+Deliveries to the good-length/outside-off region are not bowled at random: they
+are bowled disproportionately by particular bowler types, in particular phases of
+the innings, and under particular match situations, each of which independently
+changes the chance of a wicket. The apparent potency of a location may therefore
+be a proxy for the \emph{context} in which that location tends to be bowled.
+
+We ask a single primary question: \textbf{does the good-length/outside-off wicket
+hotspot in Twenty20 (T20) cricket survive once we control for match context?} We
+answer it with a probabilistic next-ball wicket model fitted to a large corpus of
+official Hawk-Eye ball-tracking deliveries, and we weld the descriptive ``where do
+wickets happen'' layer to the model in one narrative rather than presenting two
+disconnected analyses.
+
+Our approach is a nested model ladder, scored under identical match-grouped
+cross-validation: a constant base-rate model; a \emph{location-only} model
+(a two-dimensional smooth of impact location); a \emph{context-only} model (ball
+speed, bowler type, phase, batter handedness and leakage-free situational state,
+with no location); and a \emph{full} model combining both. If adding location to
+context yields little, the hotspot is explained away by context; if location still
+helps, it survives. We complement the ladder with held-out calibration and a
+held-out test of the hotspot's actual wicket rate, avoiding the circular
+``predicted-on-predicted'' lift that overstates actionability.
+
+\paragraph{From description to prescription.}
+Having established what drives the next-ball wicket, we ask two follow-on
+questions on the same leakage-free pipeline. First, does the \emph{recent
+ball-by-ball sequence} leading into a delivery---recent outcomes, recent
+locations, the evolving bowler-versus-batter matchup and momentum---add
+predictive value beyond location and match-state? Second, can the calibrated
+wicket surface be turned into an honest, support-constrained tool that suggests
+\emph{where to bowl}, reported with uncertainty and refusing to advise where the
+data are thin? The first turns out to be a clean negative result; the second, a
+positive and validated one.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+  \item To our knowledge the first Hawk-Eye \emph{wicket-probability} model
+  presented at this venue, welding a descriptive pitch-map layer to a validated
+  probabilistic model that directly answers a single, falsifiable question.
+  \item A nested location/context ladder that isolates the marginal predictive
+  value of ball location \emph{over and above} match context, scored against
+  constant, logistic and gradient-boosted baselines under repeated
+  match-grouped cross-validation.
+  \item Honest evaluation for a $\sim$3--5\% rare event: Average Precision and
+  Brier with dispersion, an explicit reliability curve, and a held-out
+  observed-versus-predicted check in the hotspot that replaces a circular
+  top-decile lift.
+  \item A \emph{recency null}: adding a unit-tested, leakage-free recent-sequence
+  feature layer to the full model leaves cross-validated AP unchanged
+  ($+0.0001$ in both formats), and a gradient-boosted tree with every recency
+  feature still trails the additive model---evidence that next-ball wicket risk
+  is spatial and situational, not sequential.
+  \item A prescriptive ``where to bowl'' tool: a support-constrained
+  wicket-versus-runs Pareto frontier with phase-specific recommendations, each
+  zone reported with a Wilson interval and gated to refuse data-thin regions, and
+  validated by an associational policy backtest.
+  \item A reproducible package that regenerates every figure, table and number
+  with one command, plus a data audit that quantifies---rather than asserts---the
+  tracking-conditional limitations of the source.
+\end{enumerate}
+
+Our headline finding is that the hotspot is real but \emph{modest and largely
+contextual}: location alone is weakly predictive out of sample, context alone is
+substantially stronger, and adding location to context improves discrimination
+only slightly. The conventional hotspot, in other words, mostly marks where
+wicket-friendly \emph{situations} occur---yet the same calibrated surface, used
+prescriptively rather than predictively, still yields actionable,
+honestly-bounded advice on where to pitch.

@@ -32,7 +32,7 @@ rate; \textbf{M1} location only, a tensor smooth $\mathrm{te}(\texttt{pitch\_y},
 \texttt{line\_off})$; \textbf{M2} context only (speed, situational state, style,
 phase, handedness; \emph{no} location); and \textbf{M3} the full model,
 location~$+$~context. M1--M3 are logistic generalized additive models
-\cite{pygam, wood2017gam}: a tensor-product smooth for location plus penalized
+\cite{pygam,wood2017gam}: a tensor-product smooth for location plus penalized
 splines for the continuous context features and factor terms for the categoricals.
 As comparators on the same features we add a plain logistic regression
 (standardized continuous terms, one-hot categoricals) and a gradient-boosted tree

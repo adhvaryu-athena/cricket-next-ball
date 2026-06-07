@@ -1,0 +1,37 @@
+
+[mens_ipl] pool=135,174 pos=6334 base_rate=0.0469 feat=29 recency_term=linear
+   chosen lambda (out-of-fold AP): {'M3_full': 0.1, 'M4_full': 0.1, 'M5_phaseloc': 0.1}  [374.2s]
+   repeat 0 fold 0: 52.4s
+   repeat 0 fold 1: 51.3s
+   repeat 0 fold 2: 51.5s
+   repeat 0 fold 3: 51.3s
+   repeat 0 fold 4: 51.5s
+   repeat 1 fold 0: 51.0s
+   repeat 1 fold 1: 51.1s
+   repeat 1 fold 2: 50.6s
+   repeat 1 fold 3: 50.4s
+   repeat 1 fold 4: 50.4s
+   repeat 2 fold 0: 50.8s
+   repeat 2 fold 1: 50.9s
+   repeat 2 fold 2: 51.0s
+   repeat 2 fold 3: 50.7s
+   repeat 2 fold 4: 50.7s
+   repeat 3 fold 0: 50.6s
+   repeat 3 fold 1: 50.7s
+   repeat 3 fold 2: 50.6s
+   repeat 3 fold 3: 51.5s
+   repeat 3 fold 4: 50.5s
+   repeat 4 fold 0: 51.1s
+   repeat 4 fold 1: 50.5s
+   repeat 4 fold 2: 50.5s
+   repeat 4 fold 3: 58.8s
+   repeat 4 fold 4: 50.8s
+      model  AP_mean  AP_std  Brier_mean  AP_over_base
+B0_constant   0.0469  0.0002      0.0447        1.0000
+     B2_gbt   0.0791  0.0029      0.0442        1.6880
+    M3_full   0.0807  0.0031      0.0442        1.7221
+    M4_full   0.0808  0.0032      0.0442        1.7240
+M5_phaseloc   0.0808  0.0030      0.0442        1.7241
+   >>> M4-M3 (recency): +0.0001   M5-M3 (loc x phase): +0.0001   runs MAE=1.157
+   [saved] artifacts + tables for mens_ipl
+DONE_EXIT_0

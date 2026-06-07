@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Where to bowl — coach dashboard</title>
+<style>
+  :root{ --bg:#121315; --panel:#1f2125; --panel2:#26282d; --line:#34373d; --txt:#eceef0;
+         --muted:#9aa0a8; --accent:#e5484d; --gold:#e8b53a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+       font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       padding:20px;max-width:1280px;margin:0 auto}
+  .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  h1{font-size:20px;font-weight:650;margin:0;color:#f2f4f6;letter-spacing:-.2px}
+  .tag{color:var(--muted);font-size:13px;margin-top:3px}
+  .grid{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:start}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .lbl{font-size:13px;color:#c4c9cf;margin:14px 0 6px;font-weight:550}
+  .lbl:first-child{margin-top:0}
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg button{flex:1;min-width:46px;background:#191b1e;border:1px solid var(--line);color:var(--muted);
+       border-radius:8px;padding:9px 6px;font-size:13px;cursor:pointer;transition:.12s}
+  .seg button.active{background:#33373d;color:#fff;border-color:#5a6068;font-weight:600}
+  .seg button:disabled{opacity:.4;cursor:not-allowed}
+  .seg.presets button{flex:1 1 100%;background:#1a1d22;color:#c9cdd3;text-align:left;padding:8px 11px}
+  .seg.presets button:hover{border-color:#5a6068}
+  .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .row .val{font-variant-numeric:tabular-nums;font-weight:600;font-size:13px}
+  input[type=range]{width:100%;accent-color:#5b8def;margin:5px 0 1px}
+  input[type=range].plan{accent-color:var(--gold)}
+  input[type=range].rrr{accent-color:#3a5894}
+  .ends{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}
+  .dim{opacity:.4}
+  .main{display:flex;flex-direction:column;gap:16px}
+  .cards{display:grid;grid-template-columns:1fr 1.1fr;gap:16px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}.cards{grid-template-columns:1fr}.viz{flex-direction:column}}
+  .big{font-size:52px;font-weight:720;line-height:1;letter-spacing:-1.5px}
+  .mult{font-size:15px;color:var(--muted)}
+  .bar{height:10px;background:#16181b;border-radius:5px;position:relative;margin:10px 0 5px;overflow:hidden}
+  .bar .fill{height:100%;background:var(--accent);border-radius:5px;width:0;transition:width .18s}
+  .bar .tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:#d6dade}
+  .sub{color:var(--muted);font-size:12.5px}
+  .reccard{background:linear-gradient(180deg,#2a2418,#222428);border:1px solid #4a4126}
+  .recz{font-size:21px;font-weight:680;color:var(--gold);margin:2px 0 6px}
+  .pill{display:inline-block;background:#191b1e;border:1px solid var(--line);border-radius:20px;
+        padding:3px 10px;font-size:12px;color:#c9cdd3;margin:3px 6px 0 0;font-variant-numeric:tabular-nums}
+  .viz{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+  svg{display:block}
+  .legrow{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);margin-top:6px}
+  .legbar{height:9px;width:120px;border-radius:5px}
+  .foot{color:var(--muted);font-size:11.5px;margin-top:6px;line-height:1.5}
+  text{font-family:inherit}
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div><h1>Where to bowl</h1><div class="tag">Next-ball wicket probability from Hawk-Eye ball-tracking — a coaching decision aid, not a guarantee.</div></div>
+    <div class="seg" id="seg-ds" style="max-width:300px"></div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="lbl">Quick scenarios</div>
+      <div class="seg presets" id="seg-preset"></div>
+      <div class="lbl">Phase</div><div class="seg" id="seg-phase"></div>
+      <div class="lbl">Bowler</div><div class="seg" id="seg-bowler"></div>
+      <div class="lbl">Batter</div><div class="seg" id="seg-hand"></div>
+      <div class="lbl">Innings</div><div class="seg" id="seg-inn"></div>
+      <div class="lbl row"><span>Wickets in hand</span><span class="val" id="v-wih">6</span></div>
+      <input type="range" id="s-wih" min="0" max="10" step="1" value="6"/>
+      <div class="lbl row"><span>Current run rate</span><span class="val" id="v-rr">8.0</span></div>
+      <input type="range" id="s-rr" min="0" max="20" step="0.5" value="8"/>
+      <div class="lbl row" id="rrr-lbl"><span>Required run rate</span><span class="val" id="v-rrr">9.0</span></div>
+      <input type="range" class="rrr" id="s-rrr" min="0" max="24" step="0.5" value="9"/>
+      <div class="lbl">Bowling plan</div>
+      <input type="range" class="plan" id="s-plan" min="0" max="100" step="1" value="50"/>
+      <div class="ends"><span>Save runs</span><span>Take wickets</span></div>
+      <div class="sub" id="plannote" style="margin-top:6px"></div>
+      <div class="lbl">Shade pitch by</div><div class="seg" id="seg-shade"></div>
+    </div>
+
+    <div class="main">
+      <div class="cards">
+        <div class="panel">
+          <div class="sub">Estimated wicket chance <span id="ctxq" title="">ⓘ</span></div>
+          <div><span class="big" id="big">–</span> <span class="mult" id="mult"></span></div>
+          <div class="bar"><div class="fill" id="fill"></div><div class="tick" id="tick"></div></div>
+          <div class="sub" id="about"></div>
+        </div>
+        <div class="panel reccard">
+          <div class="sub">Recommended — for your plan</div>
+          <div class="recz" id="recz">—</div>
+          <div id="recpills"></div>
+          <div class="sub" id="recconf" style="margin-top:9px"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="viz">
+          <div>
+            <svg id="pitch" viewBox="0 0 380 540" width="380" height="540"></svg>
+            <div class="legrow"><span id="leglabel">wicket chance</span>
+              <div class="legbar" id="legbar"></div><span id="legmin"></span>–<span id="legmax"></span></div>
+          </div>
+          <div style="flex:1;min-width:300px">
+            <div class="sub" style="margin-bottom:4px"><b>The trade-off</b> — each supported zone (wickets vs runs). Gold = the smart options (frontier); ★ = your plan's pick.</div>
+            <svg id="frontier" viewBox="0 0 380 300" width="380" height="300"></svg>
+            <div class="foot" id="foot"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const DATA = {"order": ["mens_ipl", "mens_odi"], "datasets": {"mens_ipl": {"key": "mens_ipl", "name": "Men's IPL", "format": "T20", "base_rate": 0.04686, "display": {"length": ["Yorker / full", "Full", "Good length", "Back of length", "Short"], "line": ["Leg", "Stumps", "Outside off", "Wide"]}, "phases": ["powerplay", "middle", "death"], "weights": {"powerplay": {"0": [[0.00438, 0.0056, 0.00996, 0.00178], [0.00656, 0.01335, 0.02322, 0.00246], [0.04095, 0.07464, 0.16931, 0.01151], [0.10875, 0.10021, 0.30114, 0.02984], [0.03281, 0.00809, 0.04576, 0.00967]], "1": [[0.00249, 0.00469, 0.00615, 0.00044], [0.02183, 0.03751, 0.0589, 0.00322], [0.09348, 0.217, 0.45612, 0.01363], [0.01319, 0.01524, 0.05333, 0.00161], [0.00015, 0.00015, 0.00059, 0.00029]]}, "middle": {"0": [[0.00909, 0.01242, 0.02157, 0.00514], [0.01345, 0.02364, 0.04327, 0.0069], [0.05001, 0.07763, 0.17674, 0.02004], [0.08738, 0.05957, 0.23581, 0.03712], [0.0369, 0.00662, 0.05819, 0.0185]], "1": [[0.00505, 0.00554, 0.00823, 0.00143], [0.02534, 0.04711, 0.07954, 0.0069], [0.08757, 0.20165, 0.41727, 0.02722], [0.01228, 0.01779, 0.05139, 0.00489], [0.00023, 0.0001, 0.00042, 6e-05]]}, "death": {"0": [[0.03689, 0.03705, 0.06881, 0.02833], [0.02958, 0.0362, 0.07829, 0.02147], [0.04254, 0.04798, 0.13471, 0.02958], [0.05581, 0.03539, 0.1448, 0.03616], [0.03697, 0.00726, 0.06441, 0.02777]], "1": [[0.00972, 0.00953, 0.01925, 0.00348], [0.03245, 0.05041, 0.07571, 0.01283], [0.10797, 0.16297, 0.35765, 0.04198], [0.0198, 0.02218, 0.06434, 0.00862], [0.0, 0.0, 0.00055, 0.00055]]}}, "support": [[{"n": 1585, "n_wkt": 60, "obs": 0.0379, "lo": 0.0295, "hi": 0.0484, "ok": true}, {"n": 1767, "n_wkt": 125, "obs": 0.0707, "lo": 0.0597, "hi": 0.0837, "ok": true}, {"n": 3146, "n_wkt": 112, "obs": 0.0356, "lo": 0.0297, "hi": 0.0427, "ok": true}, {"n": 995, "n_wkt": 30, "obs": 0.0302, "lo": 0.0212, "hi": 0.0427, "ok": true}], [{"n": 2502, "n_wkt": 94, "obs": 0.0376, "lo": 0.0308, "hi": 0.0458, "ok": true}, {"n": 4108, "n_wkt": 201, "obs": 0.0489, "lo": 0.0427, "hi": 0.056, "ok": true}, {"n": 7411, "n_wkt": 298, "obs": 0.0402, "lo": 0.036, "hi": 0.0449, "ok": true}, {"n": 1144, "n_wkt": 74, "obs": 0.0647, "lo": 0.0518, "hi": 0.0804, "ok": true}], [{"n": 8027, "n_wkt": 407, "obs": 0.0507, "lo": 0.0461, "hi": 0.0557, "ok": true}, {"n": 14898, "n_wkt": 698, "obs": 0.0469, "lo": 0.0436, "hi": 0.0504, "ok": true}, {"n": 32904, "n_wkt": 1724, "obs": 0.0524, "lo": 0.05, "hi": 0.0549, "ok": true}, {"n": 2941, "n_wkt": 175, "obs": 0.0595, "lo": 0.0515, "hi": 0.0686, "ok": true}], [{"n": 8592, "n_wkt": 355, "obs": 0.0413, "lo": 0.0373, "hi": 0.0457, "ok": true}, {"n": 7094, "n_wkt": 273, "obs": 0.0385, "lo": 0.0343, "hi": 0.0432, "ok": true}, {"n": 24057, "n_wkt": 886, "obs": 0.0368, "lo": 0.0345, "hi": 0.0393, "ok": true}, {"n": 3344, "n_wkt": 156, "obs": 0.0467, "lo": 0.04, "hi": 0.0543, "ok": true}], [{"n": 3261, "n_wkt": 206, "obs": 0.0632, "lo": 0.0553, "hi": 0.072, "ok": true}, {"n": 681, "n_wkt": 47, "obs": 0.069, "lo": 0.0523, "hi": 0.0906, "ok": true}, {"n": 5090, "n_wkt": 299, "obs": 0.0587, "lo": 0.0526, "hi": 0.0655, "ok": true}, {"n": 1627, "n_wkt": 114, "obs": 0.0701, "lo": 0.0587, "hi": 0.0835, "ok": true}]], "L": {"powerplay": [[-3.555760787343608, -3.711451036244279, -3.9376381072449314, -3.8633815462404666], [-3.4560560674625083, -3.419887304739385, -3.4763383204607563, -3.6394288587031474], [-3.509673650741868, -3.393124944018612, -3.318268411769055, -3.4853319100443154], [-3.537985331957018, -3.6405769593423742, -3.5896489307054384, -3.5655762463767116], [-3.0637313703290268, -3.231674860927942, -3.307247458806837, -3.2920986488331887]], "middle": [[-3.664233524694751, -3.7844732909008227, -3.9493922883709893, -3.701823020816411], [-3.2102674716018993, -3.1589461605490343, -3.166031348476525, -3.097032332869264], [-3.1464695851001108, -3.0203685294307077, -2.954329730826925, -3.0039516395885104], [-3.4346137754062216, -3.4590501931396553, -3.4177347331730847, -3.4468777788919143], [-3.0002507787946193, -3.0726613499371807, -3.0583835200401204, -2.9932584012037697]], "death": [[-2.971867114785089, -2.873528062733994, -3.1893656020630035, -3.4774969817673984], [-2.5665000117765175, -2.442561601783543, -2.5455627143616097, -2.7841234143099367], [-2.206661949928839, -2.135113858503167, -2.1024826516485904, -2.205132955536077], [-2.316321896149092, -2.419329901624829, -2.4790834332485745, -2.4621299132908434], [-2.357160204796289, -2.411989035245075, -2.4237385303570216, -2.331492509252468]]}, "delta_bowler": {"0": -0.08166923513662372, "1": -0.18255114762309566}, "delta_innings": {"0": 0.0, "1": -0.48510485244986645}, "delta_hand": {"0": 0.026973554996275517, "1": 0.0}, "delta_wih": {"values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "delta": [-0.7525227498738807, -0.47601678579979545, -0.2379026113508349, -0.17730235796995197, -0.2539343183685334, -0.2399694441434881, -0.25840120492731966, -0.14718078714677096, 0.0, 0.0837998846081871, 0.28300778453019904]}, "delta_run_rate": {"values": [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 11.0, 11.5, 12.0, 12.5, 13.0, 13.5, 14.0, 14.5, 15.0, 15.5, 16.0, 16.5, 17.0, 17.5, 18.0, 18.5, 19.0, 19.5, 20.0], "delta": [0.42702463930543066, 0.3336653672108909, 0.24215967325215004, 0.16584015837357224, 0.1180394235195239, 0.10968874556160602, 0.13181365989979277, 0.16559722433950297, 0.19215254459664433, 0.19336085153502358, 0.1665501725454388, 0.12335420735477509, 0.07594613453178845, 0.0364346917728402, 0.01169704898997681, -0.00039948891919339147, -0.002878447677014506, 0.001236803482047577, 0.009834906691097878, 0.023864311610709787, 0.04491444225999608, 0.07457472265806997, 0.1135501848449958, 0.1564817810190835, 0.19546686953802972, 0.22259410665186552, 0.23069840807192854, 0.22431827664123105, 0.21728463801497755, 0.22368438484360054, 0.2574979463786118, 0.3271346602140439, 0.43280815377136417, 0.5740760230647934, 0.7504901656854464, 0.95673958740581, 1.1737886419460382, 1.3801976607781685, 1.5545269753742448, 1.678161005449635, 1.7486069950967553]}, "delta_required_run_rate": {"values": [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 11.0, 11.5, 12.0, 12.5, 13.0, 13.5, 14.0, 14.5, 15.0, 15.5, 16.0, 16.5, 17.0, 17.5, 18.0, 18.5, 19.0, 19.5, 20.0, 20.5, 21.0, 21.5, 22.0, 22.5, 23.0, 23.5, 24.0], "delta": [0.0, 0.17392334815129074, 0.2757032376993034, 0.31876013849178886, 0.3165145203764985, 0.2827578383150806, 0.23435682305176142, 0.18969878837612653, 0.1671818551088453, 0.18422480321587775, 0.2385521233215937, 0.30964892225835694, 0.3763124844749779, 0.41751310163584954, 0.4262664831951266, 0.41977751546069975, 0.4176427364886566, 0.43945736298874527, 0.4971158052004738, 0.5766761883749205, 0.6587844031540171, 0.7240863401796953, 0.7563920910011701, 0.7612079716831466, 0.7531408353020903, 0.746828669564386, 0.7562159715445826, 0.7843712247381149, 0.8257275672927817, 0.8744802700696592, 0.9247938264514319, 0.9692221842732192, 0.9979499954871973, 1.000972260083782, 0.9682949189686263, 0.8992606165900758, 0.8195631917513304, 0.7595121818723443, 0.7494171243730712, 0.8111471466617952, 0.9183847627823924, 1.0277391003640184, 1.0957992801380243, 1.0829856525207702, 0.9975815936253292, 0.880405708061887, 0.7728983477073164, 0.715729062247001, 0.721584809854948]}, "runs": {"L": {"powerplay": [[1.2926839973858288, 0.9362479003935034, 0.9596794424132254, 1.5343327442984087], [1.3154015173044438, 1.1776084170258878, 1.2748441705185891, 1.796540150489136], [1.2805174009668294, 1.2304704575087189, 1.2405572719887952, 1.622443406493733], [1.0474489314183069, 0.930731394235446, 0.9110161785774525, 1.139182453025548], [1.574693135891498, 1.6011179966165603, 1.636560497591121, 1.5571461865737741]], "middle": [[1.6724238218548932, 1.3767638893371397, 1.3265305819700122, 1.4080876844084653], [1.3531652582051108, 1.246627204648879, 1.3488155848122203, 1.620100655567807], [1.265089306079049, 1.2042339514418061, 1.2495974101737795, 1.5603172052427823], [1.264261033998007, 1.2056739197504736, 1.1709982342164367, 1.2606319905071472], [1.5095026611138112, 1.6297263142774612, 1.6055785838489438, 1.4423652615648404]], "death": [[1.5900019784687012, 1.4835353765166022, 1.5292916298992894, 1.560154092373197], [1.686532178757731, 1.6836083974663563, 1.7581710892621976, 1.762980466059156], [1.980934191243652, 2.0070913090411895, 2.031594797089033, 2.1315183198054504], [1.7721874872916237, 1.7123641680503954, 1.6639308339386476, 1.7848277295858597], [1.9409458167706959, 1.9951910245882742, 1.9604260655273287, 1.8902219535180143]]}, "delta_bowler": {"0": 0.021272039561093026, "1": -0.07449174166412043}, "delta_innings": {"0": 0.0, "1": 0.10531674071371411}, "delta_hand": {"0": -0.005989080984902806, "1": 0.0}, "delta_wih": {"values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "delta": [-1.3470629190328074, -1.0436455988689781, -0.8025370131283461, -0.684100697342929, -0.4343422098775196, -0.32052043090378923, -0.2368224910682114, -0.1139284646779476, 0.0, 0.14289099417393825, 0.3099697660986296]}, "delta_run_rate": {"values": [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 11.0, 11.5, 12.0, 12.5, 13.0, 13.5, 14.0, 14.5, 15.0, 15.5, 16.0, 16.5, 17.0, 17.5, 18.0, 18.5, 19.0, 19.5, 20.0], "delta": [0.08027911015362754, 0.06339130552552996, 0.04185498000320487, 0.020049309361235945, 0.0023534693742068846, -0.007409573142774573, -0.010027537569396117, -0.008567916466991843, -0.00611440511578798, -0.005630342115499731, -0.00765872458944572, -0.010501009672878814, -0.012374124157537691, -0.011505871026243009, -0.007007025958537305, 0.000490969833850885, 0.01020632267368815, 0.021357287584081952, 0.03344594516906696, 0.04692661377871099, 0.06245308835530494, 0.08067916384114104, 0.10190517438529834, 0.12400785179564577, 0.1438473416628414, 0.15828031164699663, 0.16444089681417706, 0.16381475355801212, 0.16134256241106115, 0.16206017522612548, 0.17087989206609233, 0.1862487079874049, 0.19710241821927754, 0.19161548728548605, 0.15796983698707612, 0.09071124311593937, 0.0023463337703411025, -0.09147222410289557, -0.17509176355694933, -0.2343554393589088, -0.2636461078413992]}, "delta_required_run_rate": {"values": [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 11.0, 11.5, 12.0, 12.5, 13.0, 13.5, 14.0, 14.5, 15.0, 15.5, 16.0, 16.5, 17.0, 17.5, 18.0, 18.5, 19.0, 19.5, 20.0, 20.5, 21.0, 21.5, 22.0, 22.5, 23.0, 23.5, 24.0], "delta": [0.0, -0.1279165807239956, -0.18776055260155367, -0.2062789133402746, -0.21021866064775807, -0.22369604737237347, -0.2490198045708123, -0.27771584242704184, -0.3012334358628578, -0.3113226001207313, -0.30578115990966304, -0.2880079705748799, -0.2616131070009575, -0.23019670089072852, -0.1965516566803408, -0.16208066290725887, -0.12804895356452162, -0.09572169860690172, -0.06599085297421503, -0.03849623138880087, -0.012615347834965096, 0.012274283702987443, 0.0367667685643609, 0.06126161207888314, 0.0860766941032236, 0.11152961523812532, 0.13780119847704042, 0.16292718359827263, 0.18324015561413542, 0.19502578481764132, 0.1946441659945708, 0.18234993116103348, 0.16412702004489033, 0.1464179788548985, 0.13566224342597044, 0.13564493431315894, 0.14265983666616888, 0.15168854666890308, 0.15771266050526522, 0.15652224965166428, 0.14852300097295768, 0.13575599713309572, 0.1202642371819076, 0.10395281583607141, 0.08700400793876706, 0.06842898940184416, 0.047216556470765836, 0.02245407080561357, -0.0031928652838872917]}}}, "mens_odi": {"key": "mens_odi", "name": "Men's ODI", "format": "ODI", "base_rate": 0.02603, "display": {"length": ["Yorker / full", "Full", "Good length", "Back of length", "Short"], "line": ["Leg", "Stumps", "Outside off", "Wide"]}, "phases": ["powerplay", "middle", "death"], "weights": {"powerplay": {"0": [[0.00235, 0.00346, 0.00545, 0.00083], [0.00346, 0.0081, 0.01768, 0.0018], [0.03275, 0.07511, 0.21541, 0.0177], [0.09266, 0.09296, 0.32219, 0.03804], [0.02068, 0.00584, 0.03663, 0.00688]], "1": [[0.00221, 0.00401, 0.00321, 0.0002], [0.02186, 0.05836, 0.09647, 0.00381], [0.06659, 0.19354, 0.4992, 0.01284], [0.00381, 0.00401, 0.02808, 0.0014], [0.0002, 0.0, 0.0002, 0.0]]}, "middle": {"0": [[0.00554, 0.00707, 0.01168, 0.00191], [0.00508, 0.01184, 0.02961, 0.00317], [0.02781, 0.05315, 0.20553, 0.0218], [0.07048, 0.05821, 0.30602, 0.04802], [0.032, 0.00704, 0.07225, 0.02179]], "1": [[0.00351, 0.0056, 0.00839, 0.00072], [0.02751, 0.07217, 0.12554, 0.00686], [0.06833, 0.18695, 0.4418, 0.01971], [0.00432, 0.00601, 0.02099, 0.00128], [6e-05, 7e-05, 0.00013, 3e-05]]}, "death": {"0": [[0.02792, 0.03301, 0.05155, 0.01637], [0.02013, 0.03429, 0.06579, 0.01358], [0.03102, 0.04544, 0.16552, 0.02615], [0.05044, 0.03256, 0.19234, 0.03482], [0.03482, 0.0069, 0.08854, 0.0288]], "1": [[0.0088, 0.00949, 0.01377, 0.00197], [0.03623, 0.06216, 0.10348, 0.00799], [0.09249, 0.18926, 0.3975, 0.02639], [0.00949, 0.01007, 0.0272, 0.00255], [0.00012, 0.00023, 0.00069, 0.00012]]}}, "support": [[{"n": 1419, "n_wkt": 28, "obs": 0.0197, "lo": 0.0137, "hi": 0.0284, "ok": true}, {"n": 1840, "n_wkt": 105, "obs": 0.0571, "lo": 0.0474, "hi": 0.0686, "ok": true}, {"n": 2867, "n_wkt": 70, "obs": 0.0244, "lo": 0.0194, "hi": 0.0307, "ok": true}, {"n": 596, "n_wkt": 15, "obs": 0.0252, "lo": 0.0153, "hi": 0.0411, "ok": true}], [{"n": 3264, "n_wkt": 68, "obs": 0.0208, "lo": 0.0165, "hi": 0.0263, "ok": true}, {"n": 7728, "n_wkt": 205, "obs": 0.0265, "lo": 0.0232, "hi": 0.0304, "ok": true}, {"n": 14249, "n_wkt": 312, "obs": 0.0219, "lo": 0.0196, "hi": 0.0244, "ok": true}, {"n": 1153, "n_wkt": 34, "obs": 0.0295, "lo": 0.0212, "hi": 0.0409, "ok": true}], [{"n": 9781, "n_wkt": 248, "obs": 0.0254, "lo": 0.0224, "hi": 0.0287, "ok": true}, {"n": 23277, "n_wkt": 653, "obs": 0.0281, "lo": 0.026, "hi": 0.0303, "ok": true}, {"n": 62861, "n_wkt": 1678, "obs": 0.0267, "lo": 0.0255, "hi": 0.028, "ok": true}, {"n": 4416, "n_wkt": 155, "obs": 0.0351, "lo": 0.0301, "hi": 0.0409, "ok": true}], [{"n": 10068, "n_wkt": 217, "obs": 0.0216, "lo": 0.0189, "hi": 0.0246, "ok": true}, {"n": 9015, "n_wkt": 206, "obs": 0.0229, "lo": 0.02, "hi": 0.0261, "ok": true}, {"n": 39734, "n_wkt": 856, "obs": 0.0215, "lo": 0.0202, "hi": 0.023, "ok": true}, {"n": 5628, "n_wkt": 126, "obs": 0.0224, "lo": 0.0188, "hi": 0.0266, "ok": true}], [{"n": 3738, "n_wkt": 145, "obs": 0.0388, "lo": 0.0331, "hi": 0.0455, "ok": true}, {"n": 867, "n_wkt": 36, "obs": 0.0415, "lo": 0.0301, "hi": 0.0569, "ok": true}, {"n": 8230, "n_wkt": 301, "obs": 0.0366, "lo": 0.0327, "hi": 0.0409, "ok": true}, {"n": 2347, "n_wkt": 89, "obs": 0.0379, "lo": 0.0309, "hi": 0.0464, "ok": true}]], "L": {"powerplay": [[-4.04105122948109, -4.051081282925601, -4.269133905575365, -4.496277715155256], [-3.496738740276007, -3.421123959806747, -3.600610020083621, -3.950564902418113], [-3.5878600851964957, -3.427419003947663, -3.5985444637452395, -3.856896742096283], [-4.092297180999609, -4.05056891260611, -4.187560792333185, -4.162417940557831], [-3.709285348820016, -3.7573771861188106, -3.8760513444630016, -3.8218706430610148]], "middle": [[-3.9871919439418693, -4.037727061293419, -4.344665634675005, -4.573913652020347], [-3.7999463167666825, -3.7407146681004884, -3.8888779329772727, -3.941662736418562], [-3.8661113146385766, -3.7447247517671207, -3.8139448142366623, -3.718956611245887], [-4.074371226190523, -4.090043685234232, -4.13519805772293, -4.033760158786298], [-3.581690029440439, -3.4695919544938847, -3.4947197332024387, -3.607545612297704]], "death": [[-3.6982735580282973, -3.598344769057814, -3.8227246533773176, -4.0539103959233], [-3.3516503161478637, -3.2391721050442444, -3.3337338393825853, -3.5805392735315635], [-3.117837457246461, -3.0073923634946107, -2.994260836933882, -3.1393516730174964], [-3.2208555765704157, -3.239734114380464, -3.275542044698639, -3.3904621246190874], [-3.1191118355744076, -3.28029008815802, -3.4224383997289163, -3.4290032404199713]]}, "delta_bowler": {"0": 0.0019309402562837086, "1": -0.2925093020298468}, "delta_innings": {"0": 0.0, "1": 0.09588352843813341}, "delta_hand": {"0": -0.008298581719564435, "1": 0.0}, "delta_wih": {"values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "delta": [-0.7908430575572187, 0.3822616229873028, 0.28732706177637723, 0.2288003613919587, 0.07326331240089923, 0.13543775261694702, 0.0961689844515985, 0.07978222931100687, 0.0, 0.05117365886287084, 0.13560796461910174]}, "delta_run_rate": {"values": [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 11.0, 11.5, 12.0, 12.5, 13.0, 13.5, 14.0, 14.5, 15.0, 15.5, 16.0, 16.5, 17.0, 17.5, 18.0, 18.5, 19.0, 19.5, 20.0], "delta": [0.018103592317604278, 0.1490083413818084, 0.20207672160012624, 0.20167100750682998, 0.1721534736361936, 0.13612490747872963, 0.10158427493143618, 0.06931060978887249, 0.04003163261355569, 0.0145966624951539, -0.003699666787924105, -0.009298053140148532, 0.0034462080661112893, 0.04011816600421181, 0.10145980144758626, 0.17987230817464672, 0.2669322029638965, 0.35421591935104946, 0.43281475187898844, 0.49219234877509077, 0.5214713957899599, 0.5097745786742012, 0.44889671166847966, 0.348954801994688, 0.2277511477069183, 0.10311433966875017, -0.007500097511235371, -0.09248743730159203, -0.1448883741781084, -0.1578715643420412, -0.12485201585606243, -0.052136010345928074, 0.03500563930480638, 0.10978409091837493, 0.14542462129858835, 0.127201293152011, 0.07439373631195911, 0.012238025964286248, -0.03402976270515312, -0.042419473187238044, -0.009472018917533465]}, "delta_required_run_rate": {"values": [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 11.0, 11.5, 12.0, 12.5, 13.0, 13.5, 14.0, 14.5, 15.0, 15.5, 16.0, 16.5, 17.0, 17.5, 18.0, 18.5, 19.0, 19.5, 20.0, 20.5, 21.0, 21.5, 22.0, 22.5, 23.0, 23.5, 24.0], "delta": [0.0, 0.02255956294902095, -0.02219992636387902, -0.0995891402751794, -0.1749187511213619, -0.21695971844517148, -0.2231670029730224, -0.20517849046201375, -0.17473286702482627, -0.14325107715028507, -0.11576436408488489, -0.09138630574311213, -0.06900731994149778, -0.047512998059151546, -0.025397101979466097, -0.0004785804111651082, 0.029490338607958133, 0.06675731282479092, 0.11290435310736724, 0.1672802181922477, 0.2287658408695652, 0.2962421539294531, 0.367657160483728, 0.4345619715532769, 0.48582450536698163, 0.5103035004520757, 0.4978446983427198, 0.4537730087306775, 0.3957035027499409, 0.3415897935658765, 0.3091293038103098, 0.3026133375936184, 0.3066112722125425, 0.3041138294075907, 0.2781231211451556, 0.22136139340419536, 0.15398425120192138, 0.10095255109976309, 0.0872271496591539, 0.13135947456883423, 0.21530928669709537, 0.3080712592340449, 0.37862487264950406, 0.3980796628198777, 0.3641556549534859, 0.2926615416220435, 0.19975168930246978, 0.10149602233586164, 0.010898944727398163]}, "runs": {"L": {"powerplay": [[1.2677664820190544, 0.9499563419718837, 0.9178060447168037, 1.388500917326364], [1.1461688264357746, 0.992708192111605, 0.9940599279316467, 1.3315941324142033], [0.962533167489514, 0.8849369368655416, 0.8296451368619745, 1.0520141584575546], [0.7030466471122643, 0.5502128729986451, 0.5039906873944519, 0.7818084887848213], [1.165684177426974, 1.2404320455245605, 1.3857934791582134, 1.4920637100181722]], "middle": [[1.2694887020500047, 1.0713054944308156, 1.158233222048778, 1.5063518252532375], [1.0125391356921978, 0.8905141148726443, 0.9850122551010605, 1.3790199345315135], [0.9237411413947758, 0.82768020318243, 0.8364833527054807, 1.0970734179180628], [0.9714112368147536, 0.8956068130547328, 0.8049203995926697, 0.951729904566874], [1.1728817767405382, 1.1980437510541435, 1.2062753074988393, 1.2530981805443138]], "death": [[1.38592598085502, 1.218677958709253, 1.2011813112626841, 1.2999627937371658], [1.352057484358012, 1.2991526474322088, 1.3118196656222425, 1.403269872686678], [1.4425427360368774, 1.4137321841490427, 1.4141706494847264, 1.5550695005106991], [1.2670032090277432, 1.1715264718859213, 1.1361170292664347, 1.2535179347452048], [1.4873272490464944, 1.5379012233503655, 1.5059112116068918, 1.3789690770366392]]}, "delta_bowler": {"0": -0.037193841560698826, "1": -0.0794628763381321}, "delta_innings": {"0": 0.0, "1": 0.14450145855953322}, "delta_hand": {"0": 0.019718587860564574, "1": 0.0}, "delta_wih": {"values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "delta": [-0.8771995926161653, -0.5219825409806227, -0.39025135762412666, -0.3433966754068505, -0.23063525867964985, -0.15443810654924095, -0.09330077654644509, -0.049429115513623945, 0.0, 0.07083822754224944, 0.17423795027647704]}, "delta_run_rate": {"values": [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 11.0, 11.5, 12.0, 12.5, 13.0, 13.5, 14.0, 14.5, 15.0, 15.5, 16.0, 16.5, 17.0, 17.5, 18.0, 18.5, 19.0, 19.5, 20.0], "delta": [0.010555670537192752, -0.04019868329923437, -0.060953343287988626, -0.06285341149528012, -0.057043989987318966, -0.05350860052465123, -0.05260186157844682, -0.04991733988910341, -0.041014764627804845, -0.02164422427354329, 0.008616116628200166, 0.04664281462643838, 0.0891787308441242, 0.13296108719451127, 0.17426929199064223, 0.2085943018022718, 0.23134911676427428, 0.2379473237651918, 0.22722211006600035, 0.20947945738241613, 0.19742869045100098, 0.20377913400831704, 0.23836517588058848, 0.2913083985121101, 0.34446179757735673, 0.37965008037741366, 0.3800103712253231, 0.3492624304326497, 0.30746823494384756, 0.2751399207384715, 0.2724973559472148, 0.30446641103554306, 0.35347374447410673, 0.4001450494241321, 0.4251129328463936, 0.41491006539034636, 0.3727210039151312, 0.3046470644639083, 0.2167895630798362, 0.11615243631730798, 0.01489271465972175]}, "delta_required_run_rate": {"values": [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 11.0, 11.5, 12.0, 12.5, 13.0, 13.5, 14.0, 14.5, 15.0, 15.5, 16.0, 16.5, 17.0, 17.5, 18.0, 18.5, 19.0, 19.5, 20.0, 20.5, 21.0, 21.5, 22.0, 22.5, 23.0, 23.5, 24.0], "delta": [0.0, -0.1011568894751188, -0.15792214289585582, -0.18395017326191831, -0.19289539357301455, -0.19731388126684024, -0.20065707688744028, -0.20187459497252558, -0.19988405484999028, -0.19363944636459995, -0.1828261609761227, -0.16780695983920324, -0.14897014828494493, -0.12670829872634082, -0.10176040235255157, -0.07546205667428596, -0.04920784734230188, -0.02439237917981152, -0.0025219940741797453, 0.01452208708664915, 0.024780113041572127, 0.026292332529486262, 0.017735537847688554, 0.0021511594317054072, -0.015588613622990355, -0.03060532885500833, -0.03832594545920953, -0.03896719363544476, -0.036548789527206194, -0.03519520547608024, -0.0390035921727111, -0.05064139373089893, -0.07067279309840158, -0.09949361619795938, -0.13749721826918726, -0.18296853534002833, -0.22824186313221384, -0.2646091779241783, -0.28336245599435583, -0.278203747788957, -0.2565943064400358, -0.23087051881102794, -0.21337448453376628, -0.21544109131759792, -0.23582226680642904, -0.26471658300189554, -0.29215915752903143, -0.30832384195992424, -0.30842097506405763]}}}}};
+const ALL = [["mens_ipl","Men's IPL · T20"],["mens_odi","Men's ODI"]];
+const PH_DISP = {powerplay:"Powerplay", middle:"Middle", death:"Death"};
+const LAM_MAX = 40;
+const PRESETS = [
+  ["🆕 Powerplay, new ball", {phase:"powerplay",bowler:0,hand:1,inn:0,wih:10,rr:8,plan:68,sel:null}],
+  ["🌀 Middle, squeeze",     {phase:"middle",bowler:1,hand:1,inn:0,wih:6,rr:8,plan:30,sel:null}],
+  ["🎯 Death, defending",    {phase:"death",bowler:0,hand:1,inn:1,wih:4,rr:10,rrr:15,plan:85,sel:null}],
+];
+let st = {ds:DATA.order[0], phase:"middle", bowler:0, hand:1, inn:0, wih:6, rr:8.0, rrr:9.0, plan:50, shade:"wkt", sel:null};
+const D = () => DATA.datasets[st.ds];
+const lam = () => st.plan/100*LAM_MAX;
+
+const sigmoid = x => 1/(1+Math.exp(-x));
+function interp(o,v){const xs=o.values,ys=o.delta;
+  if(v<=xs[0])return ys[0]; if(v>=xs[xs.length-1])return ys[ys.length-1];
+  for(let i=1;i<xs.length;i++){if(v<=xs[i]){const t=(v-xs[i-1])/(xs[i]-xs[i-1]);return ys[i-1]+t*(ys[i]-ys[i-1]);}}}
+function ctxDelta(b){const d=b;
+  const rrr = st.inn===1 ? interp(d.delta_required_run_rate,st.rrr) : interp(d.delta_required_run_rate,0);
+  return d.delta_bowler[st.bowler]+d.delta_innings[st.inn]+d.delta_hand[st.hand]
+        +interp(d.delta_wih,st.wih)+interp(d.delta_run_rate,st.rr)+rrr;}
+function zoneP(li,xi){const L=D().L[st.phase][li][xi]; return L===null?null:sigmoid(L+ctxDelta(D()));}
+function hasRuns(){return !!D().runs;}
+function eRuns(li,xi){if(!hasRuns())return null;const L=D().runs.L[st.phase][li][xi];return L===null?null:Math.max(0,L+ctxDelta(D().runs));}
+function zoneValue(li,xi){const p=zoneP(li,xi),e=eRuns(li,xi);return(p===null||e===null)?null:(lam()*p-e);}
+function supported(li,xi){return D().support[li][xi].ok && zoneP(li,xi)!==null;}
+function zones(){const out=[];for(let li=0;li<5;li++)for(let xi=0;xi<4;xi++)if(supported(li,xi))
+  out.push({li,xi,p:zoneP(li,xi),e:eRuns(li,xi),v:zoneValue(li,xi)});return out;}
+function frontierFlags(){const z=zones();z.forEach(a=>{a.front=!z.some(b=>b!==a&&b.p>=a.p&&b.e<=a.e&&(b.p>a.p||b.e<a.e));});return z;}
+function recommend(){let best=null,bv=-Infinity;zones().forEach(z=>{const v=hasRuns()?z.v:z.p;if(v>bv){bv=v;best=z;}});return best;}
+function marginalP(){const w=D().weights[st.phase][st.bowler];let n=0,dn=0;
+  for(let li=0;li<5;li++)for(let xi=0;xi<4;xi++){const p=zoneP(li,xi);if(p===null)continue;n+=w[li][xi]*p;dn+=w[li][xi];}
+  return dn>0?n/dn:null;}
+function shadeMetric(li,xi){return (st.shade==='plan'&&hasRuns())?zoneValue(li,xi):zoneP(li,xi);}
+function shadeRange(){let lo=Infinity,hi=-Infinity;for(let li=0;li<5;li++)for(let xi=0;xi<4;xi++){if(!supported(li,xi))continue;
+  const m=shadeMetric(li,xi);lo=Math.min(lo,m);hi=Math.max(hi,m);}return [lo,hi];}
+
+// ---- controls ----
+function seg(id,items,get,set){const el=document.getElementById(id);el.innerHTML="";
+  items.forEach(it=>{const b=document.createElement('button');b.innerHTML=it.label;
+    if(it.disabled)b.disabled=true; if(get&&get()===it.v)b.classList.add('active');
+    if(!it.disabled)b.onclick=it.onclick||(()=>{set(it.v);render();}); el.appendChild(b);});}
+function applyPreset(p){Object.assign(st,p);
+  document.getElementById('s-wih').value=st.wih; document.getElementById('s-rr').value=st.rr;
+  document.getElementById('s-rrr').value=st.rrr; document.getElementById('s-plan').value=st.plan;
+  document.getElementById('v-wih').textContent=st.wih; document.getElementById('v-rr').textContent=st.rr.toFixed(1);
+  document.getElementById('v-rrr').textContent=st.rrr.toFixed(1); render();}
+function buildSegs(){
+  seg('seg-ds', ALL.map(([k,l])=>({label:(k in DATA.datasets)?l:l+" (pending)",v:k,disabled:!(k in DATA.datasets)})), ()=>st.ds, v=>{st.ds=v;st.sel=null;});
+  seg('seg-preset', PRESETS.map(([l,p])=>({label:l,v:l,onclick:()=>applyPreset(p)})), ()=>null, ()=>{});
+  seg('seg-phase', D().phases.map(p=>({label:PH_DISP[p],v:p})), ()=>st.phase, v=>st.phase=v);
+  seg('seg-bowler', [{label:"Pace",v:0},{label:"Spin",v:1}], ()=>st.bowler, v=>st.bowler=v);
+  seg('seg-hand', [{label:"Right-hand",v:1},{label:"Left-hand",v:0}], ()=>st.hand, v=>st.hand=v);
+  seg('seg-inn', [{label:"1st",v:0},{label:"2nd",v:1}], ()=>st.inn, v=>st.inn=v);
+  seg('seg-shade', [{label:"Wickets",v:"wkt"},{label:"Plan fit",v:"plan",disabled:!hasRuns()}], ()=>st.shade, v=>st.shade=v);
+}
+document.getElementById('s-wih').oninput=e=>{st.wih=+e.target.value;document.getElementById('v-wih').textContent=st.wih;render();};
+document.getElementById('s-rr').oninput=e=>{st.rr=+e.target.value;document.getElementById('v-rr').textContent=st.rr.toFixed(1);render();};
+document.getElementById('s-rrr').oninput=e=>{st.rrr=+e.target.value;document.getElementById('v-rrr').textContent=st.rrr.toFixed(1);render();};
+document.getElementById('s-plan').oninput=e=>{st.plan=+e.target.value;render();};
+
+function lerp(a,b,t){return Math.round(a+(b-a)*t);}
+function clamp01(t){return Math.max(0,Math.min(1,t));}
+function heatWkt(t){t=clamp01(t);return `rgb(${lerp(248,178,t)},${lerp(225,17,t)},${lerp(221,26,t)})`;}
+function heatPlan(t){t=clamp01(t);return `rgb(${lerp(52,232,t)},${lerp(62,181,t)},${lerp(72,58,t)})`;}
+function fillFor(t){return st.shade==='plan'&&hasRuns()?heatPlan(t):heatWkt(t);}
+function txtFor(t){return (st.shade==='plan'&&hasRuns())?(t>0.5?"#1b1206":"#c7ccd2"):(t>0.55?"#fff":"#3a0d0e");}
+
+// ---- pitch ----
+function drawPitch(){
+  const d=D(), LEN=d.display.length, LINE=d.display.line, sup=d.support;
+  const SX=92, SY=92, SW=200, SH=400, cw=SW/4, rh=SH/5;
+  const order = st.hand===1 ? [3,2,1,0] : [0,1,2,3];
+  const offLeft = st.hand===1;
+  const best=recommend(); const [lo,hi]=shadeRange();
+  let s=`<rect x="0" y="0" width="380" height="540" fill="#143026"/>`;
+  s+=`<rect x="${SX-8}" y="${SY-8}" width="${SW+16}" height="${SH+16}" rx="11" fill="#cdb98f"/>`;
+  s+=`<text x="${offLeft?SX:SX+SW}" y="${SY-30}" fill="#dfead9" font-size="12" font-weight="700" text-anchor="${offLeft?'start':'end'}">OFF</text>`;
+  s+=`<text x="${offLeft?SX+SW:SX}" y="${SY-30}" fill="#dfead9" font-size="12" font-weight="700" text-anchor="${offLeft?'end':'start'}">LEG</text>`;
+  for(let c=0;c<4;c++){const xi=order[c]; s+=`<text x="${SX+c*cw+cw/2}" y="${SY-14}" fill="#9fb3a6" font-size="10.5" text-anchor="middle">${LINE[xi]}</text>`;}
+  for(let li=0;li<5;li++){
+    s+=`<text x="${SX-12}" y="${SY+li*rh+rh/2+4}" fill="#c9cdd3" font-size="11" text-anchor="end">${LEN[li]}</text>`;
+    for(let c=0;c<4;c++){
+      const xi=order[c], x=SX+c*cw, y=SY+li*rh, p=zoneP(li,xi), ok=supported(li,xi);
+      const rx=x+1.5, ry=y+1.5, rw=cw-3, rH=rh-3;
+      if(!ok||p===null){
+        s+=`<rect x="${rx}" y="${ry}" width="${rw}" height="${rH}" rx="4" fill="#2b2b2b"/>`;
+        s+=`<text x="${x+cw/2}" y="${y+rh/2+4}" fill="#5f636a" font-size="12" text-anchor="middle">–</text>`; continue;
+      }
+      const m=shadeMetric(li,xi), t=clamp01(hi>lo?(m-lo)/(hi-lo):0.5), tc=txtFor(t);
+      const e=eRuns(li,xi), seld=st.sel&&st.sel[0]===li&&st.sel[1]===xi, isb=best&&best.li===li&&best.xi===xi;
+      const sp=sup[li][xi], tip=`${LINE[xi]}, ${LEN[li].toLowerCase()}\n${(p*100).toFixed(1)}% wicket · ${e.toFixed(2)} runs/ball\nseen ${sp.n.toLocaleString()} balls, ${sp.n_wkt} wkts (obs ${(sp.obs*100).toFixed(1)}%)`;
+      s+=`<rect class="z" data-li="${li}" data-xi="${xi}" x="${rx}" y="${ry}" width="${rw}" height="${rH}" rx="4" fill="${fillFor(t)}" `+
+         `stroke="${seld?'#fff':(isb?'#f0c64a':'none')}" stroke-width="${seld?3:(isb?2.5:0)}" style="cursor:pointer"><title>${tip}</title></rect>`;
+      s+=`<text x="${x+cw/2}" y="${y+rh/2-2}" fill="${tc}" font-size="14" font-weight="700" text-anchor="middle" pointer-events="none">${(p*100).toFixed(1)}%</text>`;
+      s+=`<text x="${x+cw/2}" y="${y+rh/2+13}" fill="${tc}" font-size="9.5" opacity="0.85" text-anchor="middle" pointer-events="none">${e.toFixed(1)} r/ball</text>`;
+      if(isb) s+=`<text x="${x+cw-8}" y="${y+14}" fill="#f0c64a" font-size="13" text-anchor="middle" pointer-events="none">★</text>`;
+    }
+  }
+  for(let k=-1;k<=1;k++){const sx=SX+SW/2+k*5; s+=`<rect x="${sx-1.5}" y="${SY-8-15}" width="3" height="15" rx="1.5" fill="#efe3c8" stroke="#5b4a2a" stroke-width="0.6"/>`;}
+  s+=`<rect x="${SX+SW/2-9}" y="${SY-8-16}" width="18" height="2.2" rx="1" fill="#efe3c8"/>`;
+  s+=`<line x1="${SX-8}" y1="${SY+18}" x2="${SX+SW+8}" y2="${SY+18}" stroke="#fff" stroke-width="1" opacity="0.65"/>`;
+  s+=`<circle cx="${SX+SW/2}" cy="${SY+SH+22}" r="5.5" fill="#e5484d"/>`;
+  s+=`<text x="${SX+SW/2}" y="${SY+SH+40}" fill="#9fb3a6" font-size="10.5" text-anchor="middle">bowler ↑  ·  length increases downward</text>`;
+  return s;
+}
+
+// ---- frontier scatter ----
+function drawFrontier(){
+  const z=frontierFlags(); if(!z.length) return `<text x="190" y="150" fill="#888" text-anchor="middle">no supported zones</text>`;
+  const ps=z.map(a=>a.p), es=z.map(a=>a.e);
+  let pmin=Math.min(...ps),pmax=Math.max(...ps),emin=Math.min(...es),emax=Math.max(...es);
+  const pad=(v,f)=>f*((v[1]-v[0])||1); let pr=[pmin,pmax],er=[emin,emax];
+  pmin-=pad(pr,.12);pmax+=pad(pr,.12);emin-=pad(er,.12);emax+=pad(er,.12);
+  const ML=46,MR=12,MT=12,MB=42,W=380,H=300, pw=W-ML-MR, ph=H-MT-MB;
+  const X=e=>ML+(e-emin)/(emax-emin)*pw, Y=p=>MT+(1-(p-pmin)/(pmax-pmin))*ph;
+  const best=recommend();
+  let s=`<rect x="0" y="0" width="${W}" height="${H}" fill="#1a1c20" rx="8"/>`;
+  // axes
+  s+=`<line x1="${ML}" y1="${H-MB}" x2="${W-MR}" y2="${H-MB}" stroke="#3a3d43"/>`;
+  s+=`<line x1="${ML}" y1="${MT}" x2="${ML}" y2="${H-MB}" stroke="#3a3d43"/>`;
+  s+=`<text x="${ML+pw/2}" y="${H-10}" fill="#9aa0a8" font-size="11" text-anchor="middle">runs conceded / ball  →</text>`;
+  s+=`<text transform="translate(13,${MT+ph/2}) rotate(-90)" fill="#9aa0a8" font-size="11" text-anchor="middle">wicket chance  →</text>`;
+  s+=`<text x="${ML}" y="${H-MB+14}" fill="#6f747c" font-size="9.5" text-anchor="middle">${emin.toFixed(1)}</text>`;
+  s+=`<text x="${W-MR}" y="${H-MB+14}" fill="#6f747c" font-size="9.5" text-anchor="end">${emax.toFixed(1)}</text>`;
+  // frontier polyline
+  const fr=z.filter(a=>a.front).sort((a,b)=>a.e-b.e);
+  if(fr.length>1) s+=`<polyline points="${fr.map(a=>X(a.e)+','+Y(a.p)).join(' ')}" fill="none" stroke="#e8b53a" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.7"/>`;
+  // dots
+  z.forEach(a=>{const sel=st.sel&&st.sel[0]===a.li&&st.sel[1]===a.xi, isb=best&&best.li===a.li&&best.xi===a.xi;
+    const col=a.front?"#e8b53a":"#5b616a";
+    s+=`<circle class="fz" data-li="${a.li}" data-xi="${a.xi}" cx="${X(a.e)}" cy="${Y(a.p)}" r="${isb?7:5}" fill="${col}" `+
+       `stroke="${sel?'#fff':(isb?'#fff':'none')}" stroke-width="${sel||isb?2:0}" style="cursor:pointer">`+
+       `<title>${D().display.line[a.xi]}, ${D().display.length[a.li].toLowerCase()} — ${(a.p*100).toFixed(1)}% wkt, ${a.e.toFixed(2)} runs</title></circle>`;});
+  if(best) s+=`<text x="${X(best.e)}" y="${Y(best.p)-10}" fill="#f0c64a" font-size="12" text-anchor="middle" pointer-events="none">★</text>`;
+  return s;
+}
+
+function render(){
+  buildSegs();
+  const d=D();
+  const rrrOff=st.inn!==1;
+  document.getElementById('s-rrr').disabled=rrrOff;
+  document.getElementById('rrr-lbl').classList.toggle('dim',rrrOff);
+  const planword = st.plan<34?"Defensive":(st.plan<67?"Balanced":"Attacking");
+  document.getElementById('plannote').innerHTML=planword+" — treats a wicket like ≈ <b>"+Math.round(lam())+" runs</b>";
+  document.getElementById('ctxq').title="Averaged over where the ball could land in this situation. Effects are real but modest — read against the league average.";
+
+  // readout
+  const shown = st.sel?zoneP(st.sel[0],st.sel[1]):marginalP();
+  const big=document.getElementById('big'),mult=document.getElementById('mult');
+  if(shown===null){big.textContent="—";mult.textContent="";document.getElementById('about').textContent="";}
+  else{
+    big.textContent=(shown*100).toFixed(1)+"%";
+    const m=shown/d.base_rate; mult.textContent=m.toFixed(2)+"× league avg";
+    document.getElementById('fill').style.width=Math.min(100,shown/(d.base_rate*2)*100)+"%";
+    document.getElementById('tick').style.left="50%";
+    const word=m<0.9?"Below":(m<1.1?"About":"Above");
+    document.getElementById('about').innerHTML="<b>"+word+" the "+(d.base_rate*100).toFixed(1)+"% league average.</b> "+
+      (st.sel?("Conditioned on <b>"+d.display.length[st.sel[0]].toLowerCase()+" / "+d.display.line[st.sel[1]].toLowerCase()+"</b> — click it again to clear.")
+             :"Before the ball — averaged over where it could land.");
+  }
+
+  // recommendation card
+  const rec=recommend();
+  if(rec){
+    const sp=d.support[rec.li][rec.xi];
+    document.getElementById('recz').textContent=d.display.length[rec.li]+" · "+d.display.line[rec.xi];
+    document.getElementById('recpills').innerHTML=
+      `<span class="pill">${(rec.p*100).toFixed(1)}% wicket</span>`+
+      (hasRuns()?`<span class="pill">${rec.e.toFixed(2)} runs/ball</span>`:``)+
+      `<span class="pill">${(rec.p/d.base_rate).toFixed(2)}× avg</span>`;
+    document.getElementById('recconf').innerHTML="Well-sampled: <b>"+sp.n.toLocaleString()+"</b> balls bowled in this zone "+
+      "(overall "+(sp.obs*100).toFixed(1)+"%, 95% CI "+(sp.lo*100).toFixed(1)+"–"+(sp.hi*100).toFixed(1)+"%). "+
+      "The "+(rec.p*100).toFixed(1)+"% above is the model's estimate for <i>this</i> situation.";
+  } else {document.getElementById('recz').textContent="—";document.getElementById('recpills').innerHTML="";document.getElementById('recconf').textContent="";}
+
+  // legend
+  const [lo,hi]=shadeRange(), pmode=st.shade==='plan'&&hasRuns();
+  document.getElementById('leglabel').textContent=pmode?"plan fit":"wicket chance";
+  document.getElementById('legbar').style.background=pmode?"linear-gradient(90deg,#34404a,#e8b53a)":"linear-gradient(90deg,#f8e1dd,#b2111a)";
+  document.getElementById('legmin').textContent=pmode?"worse":(lo*100).toFixed(1)+"%";
+  document.getElementById('legmax').textContent=pmode?"better":(hi*100).toFixed(1)+"%";
+
+  // SVGs + wiring
+  const svg=document.getElementById('pitch'); svg.innerHTML=drawPitch();
+  const fr=document.getElementById('frontier'); fr.innerHTML=drawFrontier();
+  const pick=(el)=>el.forEach(r=>r.onclick=()=>{const li=+r.dataset.li,xi=+r.dataset.xi;
+    st.sel=(st.sel&&st.sel[0]===li&&st.sel[1]===xi)?null:[li,xi];render();});
+  pick(svg.querySelectorAll('rect.z')); pick(fr.querySelectorAll('circle.fz'));
+
+  document.getElementById('foot').innerHTML=
+    "Cells show wicket chance + expected runs; ★ = best zone for your plan (slider). Click any zone (pitch or chart) to focus it. "+
+    "Recommendations are <b>associational and support-gated</b> — a decision aid from how balls actually behaved, not a causal guarantee. "+
+    "Grey = too few balls. Exact model output, computed in your browser.";
+}
+render();
+</script>
+</body>
+</html>

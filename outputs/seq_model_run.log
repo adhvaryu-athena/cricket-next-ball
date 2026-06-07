@@ -1,0 +1,36 @@
+
+[mens_ipl] pool=135,174 pos=6334 base_rate=0.0469 feat=29 recency_term=linear
+   chosen lambda (out-of-fold AP): {'M3_full': 0.1, 'M4_full': 0.1}  [101.7s]
+   repeat 0 fold 0: 15.3s
+   repeat 0 fold 1: 14.9s
+   repeat 0 fold 2: 15.1s
+   repeat 0 fold 3: 14.8s
+   repeat 0 fold 4: 14.8s
+   repeat 1 fold 0: 13.9s
+   repeat 1 fold 1: 14.1s
+   repeat 1 fold 2: 14.0s
+   repeat 1 fold 3: 14.0s
+   repeat 1 fold 4: 14.0s
+   repeat 2 fold 0: 13.8s
+   repeat 2 fold 1: 14.3s
+   repeat 2 fold 2: 14.3s
+   repeat 2 fold 3: 14.0s
+   repeat 2 fold 4: 14.2s
+   repeat 3 fold 0: 14.3s
+   repeat 3 fold 1: 14.2s
+   repeat 3 fold 2: 14.0s
+   repeat 3 fold 3: 14.6s
+   repeat 3 fold 4: 14.1s
+   repeat 4 fold 0: 14.3s
+   repeat 4 fold 1: 14.3s
+   repeat 4 fold 2: 14.1s
+   repeat 4 fold 3: 16.3s
+   repeat 4 fold 4: 14.3s
+      model  AP_mean  AP_std  Brier_mean  AP_over_base
+B0_constant   0.0469  0.0002      0.0447        1.0000
+     B2_gbt   0.0791  0.0029      0.0442        1.6880
+    M3_full   0.0807  0.0031      0.0442        1.7221
+    M4_full   0.0808  0.0032      0.0442        1.7240
+   >>> M4 - M3 AP gain (recency value): +0.0001   runs MAE=1.157
+   [saved] artifacts + tables for mens_ipl
+DONE_EXIT_0

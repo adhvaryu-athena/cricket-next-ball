@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Where to bowl — coach dashboard</title>
+<style>
+  :root{ --bg:#121315; --panel:#1f2125; --panel2:#26282d; --line:#34373d; --txt:#eceef0;
+         --muted:#9aa0a8; --accent:#e5484d; --gold:#e8b53a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+       font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       padding:20px;max-width:1280px;margin:0 auto}
+  .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  h1{font-size:20px;font-weight:650;margin:0;color:#f2f4f6;letter-spacing:-.2px}
+  .tag{color:var(--muted);font-size:13px;margin-top:3px}
+  .grid{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:start}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .lbl{font-size:13px;color:#c4c9cf;margin:14px 0 6px;font-weight:550}
+  .lbl:first-child{margin-top:0}
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg button{flex:1;min-width:46px;background:#191b1e;border:1px solid var(--line);color:var(--muted);
+       border-radius:8px;padding:9px 6px;font-size:13px;cursor:pointer;transition:.12s}
+  .seg button.active{background:#33373d;color:#fff;border-color:#5a6068;font-weight:600}
+  .seg button:disabled{opacity:.4;cursor:not-allowed}
+  .seg.presets button{flex:1 1 100%;background:#1a1d22;color:#c9cdd3;text-align:left;padding:8px 11px}
+  .seg.presets button:hover{border-color:#5a6068}
+  .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .row .val{font-variant-numeric:tabular-nums;font-weight:600;font-size:13px}
+  input[type=range]{width:100%;accent-color:#5b8def;margin:5px 0 1px}
+  input[type=range].plan{accent-color:var(--gold)}
+  input[type=range].rrr{accent-color:#3a5894}
+  .ends{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}
+  .dim{opacity:.4}
+  .main{display:flex;flex-direction:column;gap:16px}
+  .cards{display:grid;grid-template-columns:1fr 1.1fr;gap:16px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}.cards{grid-template-columns:1fr}.viz{flex-direction:column}}
+  .big{font-size:52px;font-weight:720;line-height:1;letter-spacing:-1.5px}
+  .mult{font-size:15px;color:var(--muted)}
+  .bar{height:10px;background:#16181b;border-radius:5px;position:relative;margin:10px 0 5px;overflow:hidden}
+  .bar .fill{height:100%;background:var(--accent);border-radius:5px;width:0;transition:width .18s}
+  .bar .tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:#d6dade}
+  .sub{color:var(--muted);font-size:12.5px}
+  .reccard{background:linear-gradient(180deg,#2a2418,#222428);border:1px solid #4a4126}
+  .recz{font-size:21px;font-weight:680;color:var(--gold);margin:2px 0 6px}
+  .pill{display:inline-block;background:#191b1e;border:1px solid var(--line);border-radius:20px;
+        padding:3px 10px;font-size:12px;color:#c9cdd3;margin:3px 6px 0 0;font-variant-numeric:tabular-nums}
+  .viz{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+  svg{display:block}
+  .legrow{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);margin-top:6px}
+  .legbar{height:9px;width:120px;border-radius:5px}
+  .foot{color:var(--muted);font-size:11.5px;margin-top:6px;line-height:1.5}
+  text{font-family:inherit}
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div><h1>Where to bowl</h1><div class="tag">Next-ball wicket probability from Hawk-Eye ball-tracking — a coaching decision aid, not a guarantee.</div></div>
+    <div class="seg" id="seg-ds" style="max-width:300px"></div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="lbl">Quick scenarios</div>
+      <div class="seg presets" id="seg-preset"></div>
+      <div class="lbl">Phase</div><div class="seg" id="seg-phase"></div>
+      <div class="lbl">Bowler</div><div class="seg" id="seg-bowler"></div>
+      <div class="lbl">Batter</div><div class="seg" id="seg-hand"></div>
+      <div class="lbl">Innings</div><div class="seg" id="seg-inn"></div>
+      <div class="lbl row"><span>Wickets in hand</span><span class="val" id="v-wih">6</span></div>
+      <input type="range" id="s-wih" min="0" max="10" step="1" value="6"/>
+      <div class="lbl row"><span>Current run rate</span><span class="val" id="v-rr">8.0</span></div>
+      <input type="range" id="s-rr" min="0" max="20" step="0.5" value="8"/>
+      <div class="lbl row" id="rrr-lbl"><span>Required run rate</span><span class="val" id="v-rrr">9.0</span></div>
+      <input type="range" class="rrr" id="s-rrr" min="0" max="24" step="0.5" value="9"/>
+      <div class="lbl">Bowling plan</div>
+      <input type="range" class="plan" id="s-plan" min="0" max="100" step="1" value="50"/>
+      <div class="ends"><span>Save runs</span><span>Take wickets</span></div>
+      <div class="sub" id="plannote" style="margin-top:6px"></div>
+      <div class="lbl">Shade pitch by</div><div class="seg" id="seg-shade"></div>
+    </div>
+
+    <div class="main">
+      <div class="cards">
+        <div class="panel">
+          <div class="sub">Estimated wicket chance <span id="ctxq" title="">ⓘ</span></div>
+          <div><span class="big" id="big">–</span> <span class="mult" id="mult"></span></div>
+          <div class="bar"><div class="fill" id="fill"></div><div class="tick" id="tick"></div></div>
+          <div class="sub" id="about"></div>
+        </div>
+        <div class="panel reccard">
+          <div class="sub">Recommended — for your plan</div>
+          <div class="recz" id="recz">—</div>
+          <div id="recpills"></div>
+          <div class="sub" id="recconf" style="margin-top:9px"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="viz">
+          <div>
+            <svg id="pitch" viewBox="0 0 380 540" width="380" height="540"></svg>
+            <div class="legrow"><span id="leglabel">wicket chance</span>
+              <div class="legbar" id="legbar"></div><span id="legmin"></span>–<span id="legmax"></span></div>
+          </div>
+          <div style="flex:1;min-width:300px">
+            <div class="sub" style="margin-bottom:4px"><b>The trade-off</b> — each supported zone (wickets vs runs). Gold = the smart options (frontier); ★ = your plan's pick.</div>
+            <svg id="frontier" viewBox="0 0 380 300" width="380" height="300"></svg>
+            <div class="foot" id="foot"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const DATA = __DATA__;
+const ALL = [["mens_ipl","Men's IPL · T20"],["mens_odi","Men's ODI"]];
+const PH_DISP = {powerplay:"Powerplay", middle:"Middle", death:"Death"};
+const LAM_MAX = 40;
+const PRESETS = [
+  ["🆕 Powerplay, new ball", {phase:"powerplay",bowler:0,hand:1,inn:0,wih:10,rr:8,plan:68,sel:null}],
+  ["🌀 Middle, squeeze",     {phase:"middle",bowler:1,hand:1,inn:0,wih:6,rr:8,plan:30,sel:null}],
+  ["🎯 Death, defending",    {phase:"death",bowler:0,hand:1,inn:1,wih:4,rr:10,rrr:15,plan:85,sel:null}],
+];
+let st = {ds:DATA.order[0], phase:"middle", bowler:0, hand:1, inn:0, wih:6, rr:8.0, rrr:9.0, plan:50, shade:"wkt", sel:null};
+const D = () => DATA.datasets[st.ds];
+const lam = () => st.plan/100*LAM_MAX;
+
+const sigmoid = x => 1/(1+Math.exp(-x));
+function interp(o,v){const xs=o.values,ys=o.delta;
+  if(v<=xs[0])return ys[0]; if(v>=xs[xs.length-1])return ys[ys.length-1];
+  for(let i=1;i<xs.length;i++){if(v<=xs[i]){const t=(v-xs[i-1])/(xs[i]-xs[i-1]);return ys[i-1]+t*(ys[i]-ys[i-1]);}}}
+function ctxDelta(b){const d=b;
+  const rrr = st.inn===1 ? interp(d.delta_required_run_rate,st.rrr) : interp(d.delta_required_run_rate,0);
+  return d.delta_bowler[st.bowler]+d.delta_innings[st.inn]+d.delta_hand[st.hand]
+        +interp(d.delta_wih,st.wih)+interp(d.delta_run_rate,st.rr)+rrr;}
+function zoneP(li,xi){const L=D().L[st.phase][li][xi]; return L===null?null:sigmoid(L+ctxDelta(D()));}
+function hasRuns(){return !!D().runs;}
+function eRuns(li,xi){if(!hasRuns())return null;const L=D().runs.L[st.phase][li][xi];return L===null?null:Math.max(0,L+ctxDelta(D().runs));}
+function zoneValue(li,xi){const p=zoneP(li,xi),e=eRuns(li,xi);return(p===null||e===null)?null:(lam()*p-e);}
+function supported(li,xi){return D().support[li][xi].ok && zoneP(li,xi)!==null;}
+function zones(){const out=[];for(let li=0;li<5;li++)for(let xi=0;xi<4;xi++)if(supported(li,xi))
+  out.push({li,xi,p:zoneP(li,xi),e:eRuns(li,xi),v:zoneValue(li,xi)});return out;}
+function frontierFlags(){const z=zones();z.forEach(a=>{a.front=!z.some(b=>b!==a&&b.p>=a.p&&b.e<=a.e&&(b.p>a.p||b.e<a.e));});return z;}
+function recommend(){let best=null,bv=-Infinity;zones().forEach(z=>{const v=hasRuns()?z.v:z.p;if(v>bv){bv=v;best=z;}});return best;}
+function marginalP(){const w=D().weights[st.phase][st.bowler];let n=0,dn=0;
+  for(let li=0;li<5;li++)for(let xi=0;xi<4;xi++){const p=zoneP(li,xi);if(p===null)continue;n+=w[li][xi]*p;dn+=w[li][xi];}
+  return dn>0?n/dn:null;}
+function shadeMetric(li,xi){return (st.shade==='plan'&&hasRuns())?zoneValue(li,xi):zoneP(li,xi);}
+function shadeRange(){let lo=Infinity,hi=-Infinity;for(let li=0;li<5;li++)for(let xi=0;xi<4;xi++){if(!supported(li,xi))continue;
+  const m=shadeMetric(li,xi);lo=Math.min(lo,m);hi=Math.max(hi,m);}return [lo,hi];}
+
+// ---- controls ----
+function seg(id,items,get,set){const el=document.getElementById(id);el.innerHTML="";
+  items.forEach(it=>{const b=document.createElement('button');b.innerHTML=it.label;
+    if(it.disabled)b.disabled=true; if(get&&get()===it.v)b.classList.add('active');
+    if(!it.disabled)b.onclick=it.onclick||(()=>{set(it.v);render();}); el.appendChild(b);});}
+function applyPreset(p){Object.assign(st,p);
+  document.getElementById('s-wih').value=st.wih; document.getElementById('s-rr').value=st.rr;
+  document.getElementById('s-rrr').value=st.rrr; document.getElementById('s-plan').value=st.plan;
+  document.getElementById('v-wih').textContent=st.wih; document.getElementById('v-rr').textContent=st.rr.toFixed(1);
+  document.getElementById('v-rrr').textContent=st.rrr.toFixed(1); render();}
+function buildSegs(){
+  seg('seg-ds', ALL.map(([k,l])=>({label:(k in DATA.datasets)?l:l+" (pending)",v:k,disabled:!(k in DATA.datasets)})), ()=>st.ds, v=>{st.ds=v;st.sel=null;});
+  seg('seg-preset', PRESETS.map(([l,p])=>({label:l,v:l,onclick:()=>applyPreset(p)})), ()=>null, ()=>{});
+  seg('seg-phase', D().phases.map(p=>({label:PH_DISP[p],v:p})), ()=>st.phase, v=>st.phase=v);
+  seg('seg-bowler', [{label:"Pace",v:0},{label:"Spin",v:1}], ()=>st.bowler, v=>st.bowler=v);
+  seg('seg-hand', [{label:"Right-hand",v:1},{label:"Left-hand",v:0}], ()=>st.hand, v=>st.hand=v);
+  seg('seg-inn', [{label:"1st",v:0},{label:"2nd",v:1}], ()=>st.inn, v=>st.inn=v);
+  seg('seg-shade', [{label:"Wickets",v:"wkt"},{label:"Plan fit",v:"plan",disabled:!hasRuns()}], ()=>st.shade, v=>st.shade=v);
+}
+document.getElementById('s-wih').oninput=e=>{st.wih=+e.target.value;document.getElementById('v-wih').textContent=st.wih;render();};
+document.getElementById('s-rr').oninput=e=>{st.rr=+e.target.value;document.getElementById('v-rr').textContent=st.rr.toFixed(1);render();};
+document.getElementById('s-rrr').oninput=e=>{st.rrr=+e.target.value;document.getElementById('v-rrr').textContent=st.rrr.toFixed(1);render();};
+document.getElementById('s-plan').oninput=e=>{st.plan=+e.target.value;render();};
+
+function lerp(a,b,t){return Math.round(a+(b-a)*t);}
+function clamp01(t){return Math.max(0,Math.min(1,t));}
+function heatWkt(t){t=clamp01(t);return `rgb(${lerp(248,178,t)},${lerp(225,17,t)},${lerp(221,26,t)})`;}
+function heatPlan(t){t=clamp01(t);return `rgb(${lerp(52,232,t)},${lerp(62,181,t)},${lerp(72,58,t)})`;}
+function fillFor(t){return st.shade==='plan'&&hasRuns()?heatPlan(t):heatWkt(t);}
+function txtFor(t){return (st.shade==='plan'&&hasRuns())?(t>0.5?"#1b1206":"#c7ccd2"):(t>0.55?"#fff":"#3a0d0e");}
+
+// ---- pitch ----
+function drawPitch(){
+  const d=D(), LEN=d.display.length, LINE=d.display.line, sup=d.support;
+  const SX=92, SY=92, SW=200, SH=400, cw=SW/4, rh=SH/5;
+  const order = st.hand===1 ? [3,2,1,0] : [0,1,2,3];
+  const offLeft = st.hand===1;
+  const best=recommend(); const [lo,hi]=shadeRange();
+  let s=`<rect x="0" y="0" width="380" height="540" fill="#143026"/>`;
+  s+=`<rect x="${SX-8}" y="${SY-8}" width="${SW+16}" height="${SH+16}" rx="11" fill="#cdb98f"/>`;
+  s+=`<text x="${offLeft?SX:SX+SW}" y="${SY-30}" fill="#dfead9" font-size="12" font-weight="700" text-anchor="${offLeft?'start':'end'}">OFF</text>`;
+  s+=`<text x="${offLeft?SX+SW:SX}" y="${SY-30}" fill="#dfead9" font-size="12" font-weight="700" text-anchor="${offLeft?'end':'start'}">LEG</text>`;
+  for(let c=0;c<4;c++){const xi=order[c]; s+=`<text x="${SX+c*cw+cw/2}" y="${SY-14}" fill="#9fb3a6" font-size="10.5" text-anchor="middle">${LINE[xi]}</text>`;}
+  for(let li=0;li<5;li++){
+    s+=`<text x="${SX-12}" y="${SY+li*rh+rh/2+4}" fill="#c9cdd3" font-size="11" text-anchor="end">${LEN[li]}</text>`;
+    for(let c=0;c<4;c++){
+      const xi=order[c], x=SX+c*cw, y=SY+li*rh, p=zoneP(li,xi), ok=supported(li,xi);
+      const rx=x+1.5, ry=y+1.5, rw=cw-3, rH=rh-3;
+      if(!ok||p===null){
+        s+=`<rect x="${rx}" y="${ry}" width="${rw}" height="${rH}" rx="4" fill="#2b2b2b"/>`;
+        s+=`<text x="${x+cw/2}" y="${y+rh/2+4}" fill="#5f636a" font-size="12" text-anchor="middle">–</text>`; continue;
+      }
+      const m=shadeMetric(li,xi), t=clamp01(hi>lo?(m-lo)/(hi-lo):0.5), tc=txtFor(t);
+      const e=eRuns(li,xi), seld=st.sel&&st.sel[0]===li&&st.sel[1]===xi, isb=best&&best.li===li&&best.xi===xi;
+      const sp=sup[li][xi], tip=`${LINE[xi]}, ${LEN[li].toLowerCase()}\n${(p*100).toFixed(1)}% wicket · ${e.toFixed(2)} runs/ball\nseen ${sp.n.toLocaleString()} balls, ${sp.n_wkt} wkts (obs ${(sp.obs*100).toFixed(1)}%)`;
+      s+=`<rect class="z" data-li="${li}" data-xi="${xi}" x="${rx}" y="${ry}" width="${rw}" height="${rH}" rx="4" fill="${fillFor(t)}" `+
+         `stroke="${seld?'#fff':(isb?'#f0c64a':'none')}" stroke-width="${seld?3:(isb?2.5:0)}" style="cursor:pointer"><title>${tip}</title></rect>`;
+      s+=`<text x="${x+cw/2}" y="${y+rh/2-2}" fill="${tc}" font-size="14" font-weight="700" text-anchor="middle" pointer-events="none">${(p*100).toFixed(1)}%</text>`;
+      s+=`<text x="${x+cw/2}" y="${y+rh/2+13}" fill="${tc}" font-size="9.5" opacity="0.85" text-anchor="middle" pointer-events="none">${e.toFixed(1)} r/ball</text>`;
+      if(isb) s+=`<text x="${x+cw-8}" y="${y+14}" fill="#f0c64a" font-size="13" text-anchor="middle" pointer-events="none">★</text>`;
+    }
+  }
+  for(let k=-1;k<=1;k++){const sx=SX+SW/2+k*5; s+=`<rect x="${sx-1.5}" y="${SY-8-15}" width="3" height="15" rx="1.5" fill="#efe3c8" stroke="#5b4a2a" stroke-width="0.6"/>`;}
+  s+=`<rect x="${SX+SW/2-9}" y="${SY-8-16}" width="18" height="2.2" rx="1" fill="#efe3c8"/>`;
+  s+=`<line x1="${SX-8}" y1="${SY+18}" x2="${SX+SW+8}" y2="${SY+18}" stroke="#fff" stroke-width="1" opacity="0.65"/>`;
+  s+=`<circle cx="${SX+SW/2}" cy="${SY+SH+22}" r="5.5" fill="#e5484d"/>`;
+  s+=`<text x="${SX+SW/2}" y="${SY+SH+40}" fill="#9fb3a6" font-size="10.5" text-anchor="middle">bowler ↑  ·  length increases downward</text>`;
+  return s;
+}
+
+// ---- frontier scatter ----
+function drawFrontier(){
+  const z=frontierFlags(); if(!z.length) return `<text x="190" y="150" fill="#888" text-anchor="middle">no supported zones</text>`;
+  const ps=z.map(a=>a.p), es=z.map(a=>a.e);
+  let pmin=Math.min(...ps),pmax=Math.max(...ps),emin=Math.min(...es),emax=Math.max(...es);
+  const pad=(v,f)=>f*((v[1]-v[0])||1); let pr=[pmin,pmax],er=[emin,emax];
+  pmin-=pad(pr,.12);pmax+=pad(pr,.12);emin-=pad(er,.12);emax+=pad(er,.12);
+  const ML=46,MR=12,MT=12,MB=42,W=380,H=300, pw=W-ML-MR, ph=H-MT-MB;
+  const X=e=>ML+(e-emin)/(emax-emin)*pw, Y=p=>MT+(1-(p-pmin)/(pmax-pmin))*ph;
+  const best=recommend();
+  let s=`<rect x="0" y="0" width="${W}" height="${H}" fill="#1a1c20" rx="8"/>`;
+  // axes
+  s+=`<line x1="${ML}" y1="${H-MB}" x2="${W-MR}" y2="${H-MB}" stroke="#3a3d43"/>`;
+  s+=`<line x1="${ML}" y1="${MT}" x2="${ML}" y2="${H-MB}" stroke="#3a3d43"/>`;
+  s+=`<text x="${ML+pw/2}" y="${H-10}" fill="#9aa0a8" font-size="11" text-anchor="middle">runs conceded / ball  →</text>`;
+  s+=`<text transform="translate(13,${MT+ph/2}) rotate(-90)" fill="#9aa0a8" font-size="11" text-anchor="middle">wicket chance  →</text>`;
+  s+=`<text x="${ML}" y="${H-MB+14}" fill="#6f747c" font-size="9.5" text-anchor="middle">${emin.toFixed(1)}</text>`;
+  s+=`<text x="${W-MR}" y="${H-MB+14}" fill="#6f747c" font-size="9.5" text-anchor="end">${emax.toFixed(1)}</text>`;
+  // frontier polyline
+  const fr=z.filter(a=>a.front).sort((a,b)=>a.e-b.e);
+  if(fr.length>1) s+=`<polyline points="${fr.map(a=>X(a.e)+','+Y(a.p)).join(' ')}" fill="none" stroke="#e8b53a" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.7"/>`;
+  // dots
+  z.forEach(a=>{const sel=st.sel&&st.sel[0]===a.li&&st.sel[1]===a.xi, isb=best&&best.li===a.li&&best.xi===a.xi;
+    const col=a.front?"#e8b53a":"#5b616a";
+    s+=`<circle class="fz" data-li="${a.li}" data-xi="${a.xi}" cx="${X(a.e)}" cy="${Y(a.p)}" r="${isb?7:5}" fill="${col}" `+
+       `stroke="${sel?'#fff':(isb?'#fff':'none')}" stroke-width="${sel||isb?2:0}" style="cursor:pointer">`+
+       `<title>${D().display.line[a.xi]}, ${D().display.length[a.li].toLowerCase()} — ${(a.p*100).toFixed(1)}% wkt, ${a.e.toFixed(2)} runs</title></circle>`;});
+  if(best) s+=`<text x="${X(best.e)}" y="${Y(best.p)-10}" fill="#f0c64a" font-size="12" text-anchor="middle" pointer-events="none">★</text>`;
+  return s;
+}
+
+function render(){
+  buildSegs();
+  const d=D();
+  const rrrOff=st.inn!==1;
+  document.getElementById('s-rrr').disabled=rrrOff;
+  document.getElementById('rrr-lbl').classList.toggle('dim',rrrOff);
+  const planword = st.plan<34?"Defensive":(st.plan<67?"Balanced":"Attacking");
+  document.getElementById('plannote').innerHTML=planword+" — treats a wicket like ≈ <b>"+Math.round(lam())+" runs</b>";
+  document.getElementById('ctxq').title="Averaged over where the ball could land in this situation. Effects are real but modest — read against the league average.";
+
+  // readout
+  const shown = st.sel?zoneP(st.sel[0],st.sel[1]):marginalP();
+  const big=document.getElementById('big'),mult=document.getElementById('mult');
+  if(shown===null){big.textContent="—";mult.textContent="";document.getElementById('about').textContent="";}
+  else{
+    big.textContent=(shown*100).toFixed(1)+"%";
+    const m=shown/d.base_rate; mult.textContent=m.toFixed(2)+"× league avg";
+    document.getElementById('fill').style.width=Math.min(100,shown/(d.base_rate*2)*100)+"%";
+    document.getElementById('tick').style.left="50%";
+    const word=m<0.9?"Below":(m<1.1?"About":"Above");
+    document.getElementById('about').innerHTML="<b>"+word+" the "+(d.base_rate*100).toFixed(1)+"% league average.</b> "+
+      (st.sel?("Conditioned on <b>"+d.display.length[st.sel[0]].toLowerCase()+" / "+d.display.line[st.sel[1]].toLowerCase()+"</b> — click it again to clear.")
+             :"Before the ball — averaged over where it could land.");
+  }
+
+  // recommendation card
+  const rec=recommend();
+  if(rec){
+    const sp=d.support[rec.li][rec.xi];
+    document.getElementById('recz').textContent=d.display.length[rec.li]+" · "+d.display.line[rec.xi];
+    document.getElementById('recpills').innerHTML=
+      `<span class="pill">${(rec.p*100).toFixed(1)}% wicket</span>`+
+      (hasRuns()?`<span class="pill">${rec.e.toFixed(2)} runs/ball</span>`:``)+
+      `<span class="pill">${(rec.p/d.base_rate).toFixed(2)}× avg</span>`;
+    document.getElementById('recconf').innerHTML="Well-sampled: <b>"+sp.n.toLocaleString()+"</b> balls bowled in this zone "+
+      "(overall "+(sp.obs*100).toFixed(1)+"%, 95% CI "+(sp.lo*100).toFixed(1)+"–"+(sp.hi*100).toFixed(1)+"%). "+
+      "The "+(rec.p*100).toFixed(1)+"% above is the model's estimate for <i>this</i> situation.";
+  } else {document.getElementById('recz').textContent="—";document.getElementById('recpills').innerHTML="";document.getElementById('recconf').textContent="";}
+
+  // legend
+  const [lo,hi]=shadeRange(), pmode=st.shade==='plan'&&hasRuns();
+  document.getElementById('leglabel').textContent=pmode?"plan fit":"wicket chance";
+  document.getElementById('legbar').style.background=pmode?"linear-gradient(90deg,#34404a,#e8b53a)":"linear-gradient(90deg,#f8e1dd,#b2111a)";
+  document.getElementById('legmin').textContent=pmode?"worse":(lo*100).toFixed(1)+"%";
+  document.getElementById('legmax').textContent=pmode?"better":(hi*100).toFixed(1)+"%";
+
+  // SVGs + wiring
+  const svg=document.getElementById('pitch'); svg.innerHTML=drawPitch();
+  const fr=document.getElementById('frontier'); fr.innerHTML=drawFrontier();
+  const pick=(el)=>el.forEach(r=>r.onclick=()=>{const li=+r.dataset.li,xi=+r.dataset.xi;
+    st.sel=(st.sel&&st.sel[0]===li&&st.sel[1]===xi)?null:[li,xi];render();});
+  pick(svg.querySelectorAll('rect.z')); pick(fr.querySelectorAll('circle.fz'));
+
+  document.getElementById('foot').innerHTML=
+    "Cells show wicket chance + expected runs; ★ = best zone for your plan (slider). Click any zone (pitch or chart) to focus it. "+
+    "Recommendations are <b>associational and support-gated</b> — a decision aid from how balls actually behaved, not a causal guarantee. "+
+    "Grey = too few balls. Exact model output, computed in your browser.";
+}
+render();
+</script>
+</body>
+</html>
